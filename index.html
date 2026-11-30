@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f2f2f7">
   <title>Финансы</title>
 
+  <!-- Библиотека QR должна находиться в www/libs/html5-qrcode.min.js -->
   <script src="./libs/html5-qrcode.min.js"></script>
 
   <style>
@@ -28,9 +29,9 @@
 
     body {
       margin: 0;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom));
       color: var(--text);
       background: var(--bg);
-      padding-bottom: calc(82px + env(safe-area-inset-bottom));
     }
 
     header {
@@ -353,20 +354,40 @@
   <section id="tab-categories" class="tab">
     <div class="card">
       <div class="title">Категории</div>
+
       <label for="categoryType">Тип категории</label>
       <select id="categoryType">
         <option value="income">Доходы</option>
         <option value="expense">Расходы</option>
         <option value="kids">Детские расходы</option>
       </select>
+
       <div id="categories" style="margin-top:8px"></div>
       <button class="btn" onclick="addCategory()">＋ Добавить категорию</button>
     </div>
 
     <div class="card">
       <div class="title">Резервная копия</div>
-      <button class="btn orange" onclick="exportBackup()">Скачать данные</button>
-      <button class="btn red" onclick="resetData()">Сбросить все данные</button>
+
+      <button class="btn orange" onclick="exportBackup()">
+        Скачать данные
+      </button>
+
+      <button class="btn green" onclick="openBackupPicker()">
+        Восстановить данные из резервной копии
+      </button>
+
+      <input
+        type="file"
+        id="backupFile"
+        accept=".json,application/json"
+        style="display:none"
+        onchange="importBackupFile(this)"
+      >
+
+      <button class="btn red" onclick="resetData()">
+        Сбросить все данные
+      </button>
     </div>
   </section>
 </main>
@@ -490,16 +511,11 @@
 'use strict';
 
 const STORAGE_KEY = 'finance_app_v1';
+let state = loadState();
 let operationView = 'income';
 let editingOperationId = null;
 let scanner = null;
 let scannerStarting = false;
-
-function localDate() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  return new Date(now.getTime() - offset * 60000).toISOString().slice(0, 10);
-}
 
 function emptyState() {
   return {
@@ -513,7 +529,9 @@ function emptyState() {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved || typeof saved !== 'object') return emptyState();
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+      return emptyState();
+    }
 
     const result = Object.assign(emptyState(), saved);
     result.kids = Array.isArray(result.kids) ? result.kids : [];
@@ -535,7 +553,11 @@ function loadState() {
   }
 }
 
-let state = loadState();
+function localDate() {
+  const now = new Date();
+  const offset = now.getTimezoneOffset();
+  return new Date(now.getTime() - offset * 60000).toISOString().slice(0, 10);
+}
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -570,21 +592,16 @@ function showTab(id, title, button) {
 function setOperationView(view) {
   operationView = view;
 
-  const incomeButton = document.getElementById('incomeTabButton');
-  const expenseButton = document.getElementById('expenseTabButton');
-  const addButton = document.getElementById('addOperationButton');
-  const title = document.getElementById('operationListTitle');
+  document.getElementById('incomeTabButton')
+    .classList.toggle('active', view === 'income');
+  document.getElementById('expenseTabButton')
+    .classList.toggle('active', view === 'expense');
 
-  incomeButton.classList.toggle('active', view === 'income');
-  expenseButton.classList.toggle('active', view === 'expense');
+  document.getElementById('addOperationButton').textContent =
+    view === 'income' ? '＋ Добавить доход' : '＋ Добавить расход';
 
-  if (view === 'income') {
-    addButton.textContent = '＋ Добавить доход';
-    title.textContent = 'Доходы';
-  } else {
-    addButton.textContent = '＋ Добавить расход';
-    title.textContent = 'Расходы';
-  }
+  document.getElementById('operationListTitle').textContent =
+    view === 'income' ? 'Доходы' : 'Расходы';
 
   renderOperations();
 }
@@ -599,11 +616,10 @@ async function closeModal(id) {
 }
 
 function addChild() {
-  const nameInput = prompt('Имя ребёнка:');
-  if (!nameInput || !nameInput.trim()) return;
+  const input = prompt('Имя ребёнка:');
+  if (!input || !input.trim()) return;
 
-  const name = nameInput.trim();
-
+  const name = input.trim();
   if (state.kids.some(k => k.name.toLowerCase() === name.toLowerCase())) {
     alert('Ребёнок с таким именем уже есть.');
     return;
@@ -630,7 +646,6 @@ function editChild(id) {
   if (!input || !input.trim()) return;
 
   const name = input.trim();
-
   if (state.kids.some(k => k.id !== id && k.name.toLowerCase() === name.toLowerCase())) {
     alert('Ребёнок с таким именем уже есть.');
     return;
@@ -658,7 +673,9 @@ function editChild(id) {
 
 function deleteChild(id) {
   const child = state.kids.find(k => k.id === id);
-  if (!child || !confirm('Удалить ребёнка «' + child.name + '»? Старые операции останутся.')) return;
+  if (!child || !confirm('Удалить ребёнка «' + child.name + '»? Старые операции останутся.')) {
+    return;
+  }
 
   state.kids = state.kids.filter(k => k.id !== id);
   saveState();
@@ -670,7 +687,6 @@ function addCategory() {
   if (!input || !input.trim()) return;
 
   const name = input.trim();
-
   if (state.categories[type].includes(name)) {
     alert('Такая категория уже есть.');
     return;
@@ -707,11 +723,10 @@ function updateOperationForm() {
 
   groups.forEach(([group, names]) => {
     names.forEach(name => {
-      const option = new Option(
+      categorySelect.add(new Option(
         (group === 'kids' ? 'Детское: ' : '') + name,
         group + '::' + name
-      );
-      categorySelect.add(option);
+      ));
     });
   });
 
@@ -751,7 +766,9 @@ function openOperation(type = 'expense', id = null) {
   const initialType = operation?.type || type;
 
   document.getElementById('opTitle').textContent =
-    operation ? 'Изменить операцию' : (initialType === 'income' ? 'Новый доход' : 'Новый расход');
+    operation
+      ? 'Изменить операцию'
+      : (initialType === 'income' ? 'Новый доход' : 'Новый расход');
 
   document.getElementById('opType').value = initialType;
   document.getElementById('opDate').value = operation?.date || localDate();
@@ -836,7 +853,6 @@ function saveOperation() {
       }
 
       operation.recipient = document.getElementById('opRecipient').value;
-
       if (!operation.recipient) {
         alert('Выберите ребёнка.');
         return;
@@ -846,11 +862,8 @@ function saveOperation() {
 
   const index = state.operations.findIndex(item => item.id === editingOperationId);
 
-  if (index >= 0) {
-    state.operations[index] = operation;
-  } else {
-    state.operations.push(operation);
-  }
+  if (index >= 0) state.operations[index] = operation;
+  else state.operations.push(operation);
 
   closeModal('opModal');
   saveState();
@@ -890,7 +903,6 @@ function scheduleFor(amount, annualRate, months, firstDate) {
     balance = Math.max(0, Math.round((balance - principal) * 100) / 100);
 
     const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-
     rows.push({
       date: local.toISOString().slice(0, 10),
       payment,
@@ -946,7 +958,6 @@ function saveCredit() {
 
 function deleteCredit(id) {
   const hasOperations = state.operations.some(operation => operation.creditId === id);
-
   const message = hasOperations
     ? 'Удалить кредит и связанные с ним платежи?'
     : 'Удалить кредит?';
@@ -977,7 +988,7 @@ function showCredit(id) {
     <div class="title">Расчётный график платежей</div>
   `;
 
-  html += credit.schedule.map((row, index) => `
+  html += (credit.schedule || []).map((row, index) => `
     <div class="row">
       <span class="row-main">
         <b>${index + 1}. ${esc(row.date)}</b><br>
@@ -1001,7 +1012,6 @@ function setQrStatus(message) {
 
 async function stopQrScanner() {
   const box = document.getElementById('qrBox');
-  const stopButton = document.getElementById('stopScanButton');
 
   if (scanner) {
     try {
@@ -1019,7 +1029,7 @@ async function stopQrScanner() {
 
   box.innerHTML = '';
   box.style.display = 'none';
-  stopButton.style.display = 'none';
+  document.getElementById('stopScanButton').style.display = 'none';
   scannerStarting = false;
 }
 
@@ -1073,18 +1083,18 @@ async function scanReceipt() {
             document.getElementById('opAmount').value = amount.toFixed(2);
           }
 
-          if (dateMatch || (Number.isFinite(amount) && amount > 0)) {
-            setQrStatus('QR считан. Проверьте дату и сумму перед сохранением.');
-          } else {
-            setQrStatus('QR считан, но дата и сумма не распознаны. Введите их вручную.');
-          }
+          setQrStatus(
+            dateMatch || (Number.isFinite(amount) && amount > 0)
+              ? 'QR считан. Проверьте дату и сумму перед сохранением.'
+              : 'QR считан, но дата и сумма не распознаны. Введите их вручную.'
+          );
         } catch (error) {
-          console.warn('Не удалось разобрать данные QR:', error);
+          console.warn('Не удалось разобрать QR:', error);
           setQrStatus('QR считан. Проверьте поля и введите сумму вручную.');
         }
       },
       () => {
-        // Ошибки отдельных кадров видео при поиске QR не показываем.
+        // Ошибки отдельных кадров видео во время поиска QR не показываем.
       }
     );
 
@@ -1105,13 +1115,18 @@ function operationLabel(operation) {
   return 'Операция';
 }
 
+function editOperation(id) {
+  const operation = state.operations.find(item => item.id === id);
+  if (operation) openOperation(operation.type, id);
+}
+
 function renderOperations() {
   const visibleOperations = state.operations
     .filter(operation => operationView === 'income'
       ? operation.type === 'income'
       : operation.type !== 'income')
     .slice()
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
   document.getElementById('operations').innerHTML = visibleOperations.length
     ? visibleOperations.map(operation => `
@@ -1127,18 +1142,11 @@ function renderOperations() {
           <b>${money(operation.amount)}</b>
         </div>
       `).join('')
-    : `<div class="muted">Записей пока нет.</div>`;
-}
-
-function editOperation(id) {
-  const operation = state.operations.find(item => item.id === id);
-  if (!operation) return;
-  openOperation(operation.type, id);
+    : '<div class="muted">Записей пока нет.</div>';
 }
 
 function render() {
   const currentMonth = localDate().slice(0, 7);
-
   const monthOperations = state.operations.filter(operation =>
     operation.date?.startsWith(currentMonth)
   );
@@ -1156,27 +1164,23 @@ function render() {
       .filter(operation => operation.creditId === credit.id)
       .reduce((part, operation) => part + (Number(operation.principal) || 0), 0);
 
-    return sum + Math.max(0, credit.amount - paid);
+    return sum + Math.max(0, Number(credit.amount || 0) - paid);
   }, 0);
 
   document.getElementById('totalDebt').textContent = money(totalDebt);
   document.getElementById('monthBalance').textContent = money(income - expenses);
 
   document.getElementById('monthList').innerHTML = monthOperations.length
-    ? monthOperations
-        .slice()
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .map(operation => `
-          <div class="row">
-            <span class="row-main">
-              ${esc(operation.date)} · ${esc(operationLabel(operation))}
-              ${operation.recipient ? ' · ' + esc(operation.recipient) : ''}
-              ${operation.note ? '<br><span class="muted">' + esc(operation.note) + '</span>' : ''}
-            </span>
-            <b>${money(operation.amount)}</b>
-          </div>
-        `)
-        .join('')
+    ? monthOperations.slice().sort((a, b) => b.date.localeCompare(a.date)).map(operation => `
+        <div class="row">
+          <span class="row-main">
+            ${esc(operation.date)} · ${esc(operationLabel(operation))}
+            ${operation.recipient ? ' · ' + esc(operation.recipient) : ''}
+            ${operation.note ? '<br><span class="muted">' + esc(operation.note) + '</span>' : ''}
+          </span>
+          <b>${money(operation.amount)}</b>
+        </div>
+      `).join('')
     : '<div class="muted">Операций в этом месяце пока нет.</div>';
 
   document.getElementById('kidMonthList').innerHTML = state.kids.length
@@ -1185,12 +1189,10 @@ function render() {
           .filter(operation => operation.recipient === child.name)
           .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
 
-        return `
-          <div class="row">
-            <span>${esc(child.name)} · план ${money(child.plan)}</span>
-            <b>${money(spent)}</b>
-          </div>
-        `;
+        return `<div class="row">
+          <span>${esc(child.name)} · план ${money(child.plan)}</span>
+          <b>${money(spent)}</b>
+        </div>`;
       }).join('')
     : '<div class="muted">Детей пока нет.</div>';
 
@@ -1215,10 +1217,9 @@ function render() {
           .filter(operation => operation.creditId === credit.id)
           .reduce((sum, operation) => sum + (Number(operation.principal) || 0), 0);
 
-        const remaining = Math.max(0, credit.amount - paid);
-        const percent = credit.amount
-          ? Math.min(100, Math.round(paid / credit.amount * 100))
-          : 0;
+        const amount = Number(credit.amount) || 0;
+        const remaining = Math.max(0, amount - paid);
+        const percent = amount ? Math.min(100, Math.round(paid / amount * 100)) : 0;
 
         return `
           <div class="card">
@@ -1227,7 +1228,7 @@ function render() {
               <button class="mini red" onclick="deleteCredit('${esc(credit.id)}')">Удалить</button>
             </div>
             <div class="muted">
-              ${credit.rate}% годовых · платёж ${money(credit.regularPayment)} · остаток ${money(remaining)}
+              ${Number(credit.rate) || 0}% годовых · платёж ${money(credit.regularPayment)} · остаток ${money(remaining)}
             </div>
             <div class="progress"><div style="width:${percent}%"></div></div>
             <button class="mini" onclick="showCredit('${esc(credit.id)}')">График и детали</button>
@@ -1236,12 +1237,11 @@ function render() {
       }).join('')
     : '<div class="muted">Кредитов пока нет. Добавьте кредит кнопкой выше.</div>';
 
-  const categoryNames = [
+  const uniqueCategoryNames = [...new Set([
     ...state.categories.income,
     ...state.categories.expense,
     ...state.categories.kids
-  ];
-  const uniqueCategoryNames = [...new Set(categoryNames)];
+  ])];
 
   document.getElementById('summary').innerHTML = uniqueCategoryNames.length
     ? uniqueCategoryNames.map(name => {
@@ -1269,11 +1269,6 @@ function render() {
   updateOperationForm();
 }
 
-document.getElementById('categoryType').addEventListener('change', render);
-document.getElementById('opType').addEventListener('change', updateOperationForm);
-document.getElementById('opCategory').addEventListener('change', updateOperationForm);
-document.getElementById('opDate').value = localDate();
-
 function exportBackup() {
   const blob = new Blob([JSON.stringify(state, null, 2)], {
     type: 'application/json'
@@ -1289,12 +1284,103 @@ function exportBackup() {
   URL.revokeObjectURL(url);
 }
 
+function openBackupPicker() {
+  const input = document.getElementById('backupFile');
+  input.value = '';
+  input.click();
+}
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Не удалось прочитать файл.'));
+    reader.readAsText(file);
+  });
+}
+
+async function importBackupFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  try {
+    const text = await readFileAsText(file);
+    const imported = JSON.parse(text);
+
+    if (!imported || typeof imported !== 'object' || Array.isArray(imported)) {
+      throw new Error('Файл не содержит резервную копию приложения.');
+    }
+
+    for (const key of ['kids', 'credits', 'operations']) {
+      if (key in imported && !Array.isArray(imported[key])) {
+        throw new Error(`Некорректный раздел «${key}» в файле.`);
+      }
+    }
+
+    if (
+      'categories' in imported &&
+      (!imported.categories ||
+       typeof imported.categories !== 'object' ||
+       Array.isArray(imported.categories))
+    ) {
+      throw new Error('Некорректный раздел категорий в файле.');
+    }
+
+    const categories = Object.assign(
+      { income: [], expense: [], kids: [] },
+      imported.categories || {}
+    );
+
+    for (const key of ['income', 'expense', 'kids']) {
+      if (!Array.isArray(categories[key]) ||
+          !categories[key].every(item => typeof item === 'string')) {
+        throw new Error(`Некорректный список категорий «${key}».`);
+      }
+    }
+
+    const restoredState = {
+      kids: imported.kids || [],
+      credits: imported.credits || [],
+      operations: imported.operations || [],
+      categories
+    };
+
+    if (!confirm(
+      'Восстановить данные из файла? Текущие данные приложения будут заменены.'
+    )) {
+      return;
+    }
+
+    const previousState = state;
+    state = restoredState;
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      alert('Данные успешно восстановлены.');
+    } catch (error) {
+      state = previousState;
+      throw new Error('Не удалось сохранить данные на устройстве.');
+    }
+  } catch (error) {
+    alert('Не удалось восстановить резервную копию: ' + error.message);
+  } finally {
+    input.value = '';
+  }
+}
+
 function resetData() {
   if (!confirm('Удалить все данные приложения?')) return;
 
   state = emptyState();
   saveState();
 }
+
+document.getElementById('categoryType').addEventListener('change', render);
+document.getElementById('opType').addEventListener('change', updateOperationForm);
+document.getElementById('opCategory').addEventListener('change', updateOperationForm);
+document.getElementById('opDate').value = localDate();
 
 render();
 setOperationView('income');
