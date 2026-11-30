@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#f2f2f7">
   <title>Финансы</title>
 
-  <!-- QR-библиотека: файл должен находиться в www/libs/ -->
   <script src="./libs/html5-qrcode.min.js"></script>
 
   <style>
@@ -146,6 +145,33 @@
     .mini.gray { background: #8e8e93; }
     .mini.red { background: var(--red); }
 
+    .operation-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .operation-switch button {
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .operation-switch button.active.income {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .operation-switch button.active.expense {
+      background: var(--red);
+      color: #fff;
+    }
+
     .bottom-nav {
       position: fixed;
       z-index: 10;
@@ -282,9 +308,21 @@
   </section>
 
   <section id="tab-ops" class="tab">
-    <button class="btn" onclick="openOperation()">＋ Добавить операцию</button>
+    <div class="operation-switch">
+      <button id="incomeTabButton" class="active income" onclick="setOperationView('income')">
+        Доходы
+      </button>
+      <button id="expenseTabButton" class="expense" onclick="setOperationView('expense')">
+        Расходы
+      </button>
+    </div>
+
+    <button class="btn" id="addOperationButton" onclick="addOperationFromCurrentTab()">
+      ＋ Добавить доход
+    </button>
+
     <div class="card" style="margin-top:12px">
-      <div class="title">Операции</div>
+      <div class="title" id="operationListTitle">Доходы</div>
       <div id="operations"></div>
     </div>
   </section>
@@ -312,9 +350,9 @@
     </div>
   </section>
 
-  <section id="tab-directory" class="tab">
+  <section id="tab-categories" class="tab">
     <div class="card">
-      <div class="title">Справочник категорий</div>
+      <div class="title">Категории</div>
       <label for="categoryType">Тип категории</label>
       <select id="categoryType">
         <option value="income">Доходы</option>
@@ -349,8 +387,8 @@
   <button onclick="showTab('summary','Итоги',this)">
     <span class="nav-icon">📊</span><span class="nav-label">Итоги</span>
   </button>
-  <button onclick="showTab('directory','Справочник',this)">
-    <span class="nav-icon">📚</span><span class="nav-label">Справочник</span>
+  <button onclick="showTab('categories','Категории',this)">
+    <span class="nav-icon">📚</span><span class="nav-label">Категории</span>
   </button>
 </nav>
 
@@ -361,9 +399,7 @@
       <button class="mini gray" onclick="closeModal('opModal')">Закрыть</button>
     </div>
 
-    <button class="btn green" id="scanButton" onclick="scanReceipt()">
-      📷 Сканировать QR чека
-    </button>
+    <button class="btn green" onclick="scanReceipt()">📷 Сканировать QR чека</button>
     <div id="qrStatus" class="muted" role="status" style="margin-top:8px"></div>
     <div id="qrBox"></div>
     <button class="btn red" id="stopScanButton" onclick="stopQrScanner()" style="display:none">
@@ -394,8 +430,10 @@
     <div id="creditFields" style="display:none">
       <label for="opCredit">Кредит</label>
       <select id="opCredit"></select>
+
       <label for="opPrincipal">Погашение основного долга (₽)</label>
       <input type="number" id="opPrincipal" min="0" step="0.01">
+
       <label for="opInterest">Проценты (₽)</label>
       <input type="number" id="opInterest" min="0" step="0.01">
     </div>
@@ -407,6 +445,7 @@
 
     <label for="opNote">Комментарий</label>
     <input id="opNote">
+
     <button class="btn" onclick="saveOperation()">Сохранить операцию</button>
   </div>
 </div>
@@ -451,6 +490,10 @@
 'use strict';
 
 const STORAGE_KEY = 'finance_app_v1';
+let operationView = 'income';
+let editingOperationId = null;
+let scanner = null;
+let scannerStarting = false;
 
 function localDate() {
   const now = new Date();
@@ -484,6 +527,7 @@ function loadState() {
     for (const key of ['income', 'expense', 'kids']) {
       if (!Array.isArray(result.categories[key])) result.categories[key] = [];
     }
+
     return result;
   } catch (error) {
     console.warn('Не удалось прочитать сохранённые данные:', error);
@@ -492,9 +536,6 @@ function loadState() {
 }
 
 let state = loadState();
-let editingOperationId = null;
-let scanner = null;
-let scannerStarting = false;
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -520,9 +561,36 @@ function money(value) {
 function showTab(id, title, button) {
   document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.bottom-nav button').forEach(el => el.classList.remove('active'));
+
   document.getElementById('tab-' + id).classList.add('active');
   button.classList.add('active');
   document.getElementById('pageTitle').textContent = title;
+}
+
+function setOperationView(view) {
+  operationView = view;
+
+  const incomeButton = document.getElementById('incomeTabButton');
+  const expenseButton = document.getElementById('expenseTabButton');
+  const addButton = document.getElementById('addOperationButton');
+  const title = document.getElementById('operationListTitle');
+
+  incomeButton.classList.toggle('active', view === 'income');
+  expenseButton.classList.toggle('active', view === 'expense');
+
+  if (view === 'income') {
+    addButton.textContent = '＋ Добавить доход';
+    title.textContent = 'Доходы';
+  } else {
+    addButton.textContent = '＋ Добавить расход';
+    title.textContent = 'Расходы';
+  }
+
+  renderOperations();
+}
+
+function addOperationFromCurrentTab() {
+  openOperation(operationView);
 }
 
 async function closeModal(id) {
@@ -535,6 +603,7 @@ function addChild() {
   if (!nameInput || !nameInput.trim()) return;
 
   const name = nameInput.trim();
+
   if (state.kids.some(k => k.name.toLowerCase() === name.toLowerCase())) {
     alert('Ребёнок с таким именем уже есть.');
     return;
@@ -559,6 +628,7 @@ function editChild(id) {
 
   const input = prompt('Имя ребёнка:', child.name);
   if (!input || !input.trim()) return;
+
   const name = input.trim();
 
   if (state.kids.some(k => k.id !== id && k.name.toLowerCase() === name.toLowerCase())) {
@@ -582,12 +652,14 @@ function editChild(id) {
   state.operations.forEach(op => {
     if (op.recipient === oldName) op.recipient = name;
   });
+
   saveState();
 }
 
 function deleteChild(id) {
   const child = state.kids.find(k => k.id === id);
   if (!child || !confirm('Удалить ребёнка «' + child.name + '»? Старые операции останутся.')) return;
+
   state.kids = state.kids.filter(k => k.id !== id);
   saveState();
 }
@@ -598,6 +670,7 @@ function addCategory() {
   if (!input || !input.trim()) return;
 
   const name = input.trim();
+
   if (state.categories[type].includes(name)) {
     alert('Такая категория уже есть.');
     return;
@@ -610,6 +683,7 @@ function addCategory() {
 function deleteCategory(type, index) {
   const name = state.categories[type][index];
   if (name === undefined || !confirm('Удалить категорию «' + name + '»?')) return;
+
   state.categories[type].splice(index, 1);
   saveState();
 }
@@ -624,11 +698,13 @@ function updateOperationForm() {
 
   const categorySelect = document.getElementById('opCategory');
   const oldValue = categorySelect.value;
+
   const groups = type === 'income'
     ? [['income', state.categories.income]]
     : [['expense', state.categories.expense], ['kids', state.categories.kids]];
 
   categorySelect.innerHTML = '';
+
   groups.forEach(([group, names]) => {
     names.forEach(name => {
       const option = new Option(
@@ -639,50 +715,66 @@ function updateOperationForm() {
     });
   });
 
-  if ([...categorySelect.options].some(o => o.value === oldValue)) {
+  if ([...categorySelect.options].some(option => option.value === oldValue)) {
     categorySelect.value = oldValue;
   }
 
-  const selectedGroup = (categorySelect.value.split('::')[0] || '');
+  const selectedGroup = categorySelect.value.split('::')[0] || '';
   const kidMode = type === 'expense' && selectedGroup === 'kids';
+
   document.getElementById('recipientFields').style.display =
     kidMode && state.kids.length ? 'block' : 'none';
 
   const recipient = document.getElementById('opRecipient');
-  const previousRecipient = recipient.value;
+  const oldRecipient = recipient.value;
+
   recipient.innerHTML = state.kids
-    .map(k => `<option value="${esc(k.name)}">${esc(k.name)}</option>`)
+    .map(kid => `<option value="${esc(kid.name)}">${esc(kid.name)}</option>`)
     .join('');
-  if ([...recipient.options].some(o => o.value === previousRecipient)) {
-    recipient.value = previousRecipient;
+
+  if ([...recipient.options].some(option => option.value === oldRecipient)) {
+    recipient.value = oldRecipient;
   }
 
   document.getElementById('opCredit').innerHTML = state.credits
-    .map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`)
+    .map(credit => `<option value="${esc(credit.id)}">${esc(credit.name)}</option>`)
     .join('');
 }
 
-function openOperation(id = null) {
+function openOperation(type = 'expense', id = null) {
   editingOperationId = id;
-  const op = id ? state.operations.find(item => item.id === id) : null;
 
-  document.getElementById('opTitle').textContent = op ? 'Изменить операцию' : 'Новая операция';
-  document.getElementById('opType').value = op?.type || 'expense';
-  document.getElementById('opDate').value = op?.date || localDate();
-  document.getElementById('opAmount').value = op?.amount || '';
-  document.getElementById('opPrincipal').value = op?.principal || '';
-  document.getElementById('opInterest').value = op?.interest || '';
-  document.getElementById('opNote').value = op?.note || '';
+  const operation = id
+    ? state.operations.find(item => item.id === id)
+    : null;
+
+  const initialType = operation?.type || type;
+
+  document.getElementById('opTitle').textContent =
+    operation ? 'Изменить операцию' : (initialType === 'income' ? 'Новый доход' : 'Новый расход');
+
+  document.getElementById('opType').value = initialType;
+  document.getElementById('opDate').value = operation?.date || localDate();
+  document.getElementById('opAmount').value = operation?.amount || '';
+  document.getElementById('opPrincipal').value = operation?.principal || '';
+  document.getElementById('opInterest').value = operation?.interest || '';
+  document.getElementById('opNote').value = operation?.note || '';
   document.getElementById('qrStatus').textContent = '';
 
   updateOperationForm();
 
-  if (op?.category) {
+  if (operation?.category) {
     document.getElementById('opCategory').value =
-      (op.categoryType || 'expense') + '::' + op.category;
+      (operation.categoryType || 'expense') + '::' + operation.category;
   }
-  if (op?.recipient) document.getElementById('opRecipient').value = op.recipient;
-  if (op?.creditId) document.getElementById('opCredit').value = op.creditId;
+
+  if (operation?.recipient) {
+    document.getElementById('opRecipient').value = operation.recipient;
+  }
+
+  if (operation?.creditId) {
+    document.getElementById('opCredit').value = operation.creditId;
+  }
 
   updateOperationForm();
   document.getElementById('opModal').classList.add('open');
@@ -691,12 +783,13 @@ function openOperation(id = null) {
 function saveOperation() {
   const type = document.getElementById('opType').value;
   const date = document.getElementById('opDate').value;
+
   if (!date) {
     alert('Укажите дату операции.');
     return;
   }
 
-  const op = {
+  const operation = {
     id: editingOperationId || 'op_' + Date.now(),
     type,
     date,
@@ -704,16 +797,17 @@ function saveOperation() {
   };
 
   if (type === 'credit' || type === 'extra') {
-    op.creditId = document.getElementById('opCredit').value;
-    op.principal = Number(document.getElementById('opPrincipal').value) || 0;
-    op.interest = Number(document.getElementById('opInterest').value) || 0;
-    op.amount = op.principal + op.interest;
+    operation.creditId = document.getElementById('opCredit').value;
+    operation.principal = Number(document.getElementById('opPrincipal').value) || 0;
+    operation.interest = Number(document.getElementById('opInterest').value) || 0;
+    operation.amount = operation.principal + operation.interest;
 
-    if (!op.creditId) {
+    if (!operation.creditId) {
       alert('Сначала добавьте кредит.');
       return;
     }
-    if (op.amount <= 0) {
+
+    if (operation.amount <= 0) {
       alert('Введите сумму платежа.');
       return;
     }
@@ -722,26 +816,28 @@ function saveOperation() {
     const separator = selected.indexOf('::');
 
     if (separator < 0) {
-      alert('Сначала добавьте и выберите категорию в справочнике.');
+      alert('Добавьте и выберите категорию во вкладке «Категории».');
       return;
     }
 
-    op.categoryType = selected.slice(0, separator);
-    op.category = selected.slice(separator + 2);
-    op.amount = Number(document.getElementById('opAmount').value) || 0;
+    operation.categoryType = selected.slice(0, separator);
+    operation.category = selected.slice(separator + 2);
+    operation.amount = Number(document.getElementById('opAmount').value) || 0;
 
-    if (op.amount <= 0) {
+    if (operation.amount <= 0) {
       alert('Введите сумму операции.');
       return;
     }
 
-    if (op.categoryType === 'kids') {
+    if (operation.categoryType === 'kids') {
       if (!state.kids.length) {
         alert('Сначала добавьте ребёнка во вкладке «Дети».');
         return;
       }
-      op.recipient = document.getElementById('opRecipient').value;
-      if (!op.recipient) {
+
+      operation.recipient = document.getElementById('opRecipient').value;
+
+      if (!operation.recipient) {
         alert('Выберите ребёнка.');
         return;
       }
@@ -749,8 +845,12 @@ function saveOperation() {
   }
 
   const index = state.operations.findIndex(item => item.id === editingOperationId);
-  if (index >= 0) state.operations[index] = op;
-  else state.operations.push(op);
+
+  if (index >= 0) {
+    state.operations[index] = operation;
+  } else {
+    state.operations.push(operation);
+  }
 
   closeModal('opModal');
   saveState();
@@ -758,12 +858,14 @@ function saveOperation() {
 
 function deleteOperation(id) {
   if (!confirm('Удалить операцию?')) return;
-  state.operations = state.operations.filter(op => op.id !== id);
+
+  state.operations = state.operations.filter(operation => operation.id !== id);
   saveState();
 }
 
 function scheduleFor(amount, annualRate, months, firstDate) {
   const monthlyRate = annualRate / 1200;
+
   const regularPayment = monthlyRate === 0
     ? amount / months
     : amount * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
@@ -779,6 +881,7 @@ function scheduleFor(amount, annualRate, months, firstDate) {
 
     const interest = Math.round(balance * monthlyRate * 100) / 100;
     let payment = Math.round(regularPayment * 100) / 100;
+
     if (i === months - 1 || payment >= balance + interest) {
       payment = Math.round((balance + interest) * 100) / 100;
     }
@@ -787,6 +890,7 @@ function scheduleFor(amount, annualRate, months, firstDate) {
     balance = Math.max(0, Math.round((balance - principal) * 100) / 100);
 
     const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+
     rows.push({
       date: local.toISOString().slice(0, 10),
       payment,
@@ -795,6 +899,7 @@ function scheduleFor(amount, annualRate, months, firstDate) {
       balance
     });
   }
+
   return rows;
 }
 
@@ -802,6 +907,7 @@ function openCredit() {
   ['creditName', 'creditAmount', 'creditRate', 'creditTerm'].forEach(id => {
     document.getElementById(id).value = '';
   });
+
   document.getElementById('creditFirstDate').value = localDate();
   document.getElementById('creditModal').classList.add('open');
 }
@@ -815,12 +921,14 @@ function saveCredit() {
 
   if (!name || !Number.isFinite(amount) || amount <= 0 ||
       !Number.isFinite(rate) || rate < 0 ||
-      !Number.isInteger(term) || term < 1 || term > 600 || !firstDate) {
+      !Number.isInteger(term) || term < 1 || term > 600 ||
+      !firstDate) {
     alert('Проверьте название, сумму, ставку, срок и дату первого платежа.');
     return;
   }
 
   const schedule = scheduleFor(amount, rate, term, firstDate);
+
   state.credits.push({
     id: 'credit_' + Date.now(),
     name,
@@ -837,24 +945,26 @@ function saveCredit() {
 }
 
 function deleteCredit(id) {
-  const hasOperations = state.operations.some(op => op.creditId === id);
+  const hasOperations = state.operations.some(operation => operation.creditId === id);
+
   const message = hasOperations
     ? 'Удалить кредит и связанные с ним платежи?'
     : 'Удалить кредит?';
 
   if (!confirm(message)) return;
-  state.credits = state.credits.filter(c => c.id !== id);
-  state.operations = state.operations.filter(op => op.creditId !== id);
+
+  state.credits = state.credits.filter(credit => credit.id !== id);
+  state.operations = state.operations.filter(operation => operation.creditId !== id);
   saveState();
 }
 
 function showCredit(id) {
-  const credit = state.credits.find(c => c.id === id);
+  const credit = state.credits.find(item => item.id === id);
   if (!credit) return;
 
   const paidPrincipal = state.operations
-    .filter(op => op.creditId === id)
-    .reduce((sum, op) => sum + (Number(op.principal) || 0), 0);
+    .filter(operation => operation.creditId === id)
+    .reduce((sum, operation) => sum + (Number(operation.principal) || 0), 0);
 
   let html = `
     <div class="card">
@@ -897,11 +1007,13 @@ async function stopQrScanner() {
     try {
       await scanner.stop();
     } catch (error) {
-      console.warn('Остановка сканера:', error);
+      console.warn('Остановка QR-сканера:', error);
     }
+
     try {
       scanner.clear();
     } catch (_) {}
+
     scanner = null;
   }
 
@@ -946,22 +1058,22 @@ async function scanReceipt() {
           const query = decodedText.includes('?')
             ? decodedText.split('?')[1].split('#')[0]
             : decodedText;
-          const params = new URLSearchParams(query);
 
+          const params = new URLSearchParams(query);
           const rawDate = params.get('t') || '';
-          const match = rawDate.match(/^(\d{4})(\d{2})(\d{2})/);
+          const dateMatch = rawDate.match(/^(\d{4})(\d{2})(\d{2})/);
           const amount = Number((params.get('s') || '').replace(',', '.'));
 
-          if (match) {
+          if (dateMatch) {
             document.getElementById('opDate').value =
-              match[1] + '-' + match[2] + '-' + match[3];
+              dateMatch[1] + '-' + dateMatch[2] + '-' + dateMatch[3];
           }
 
           if (Number.isFinite(amount) && amount > 0) {
             document.getElementById('opAmount').value = amount.toFixed(2);
           }
 
-          if (match || (Number.isFinite(amount) && amount > 0)) {
+          if (dateMatch || (Number.isFinite(amount) && amount > 0)) {
             setQrStatus('QR считан. Проверьте дату и сумму перед сохранением.');
           } else {
             setQrStatus('QR считан, но дата и сумма не распознаны. Введите их вручную.');
@@ -972,7 +1084,7 @@ async function scanReceipt() {
         }
       },
       () => {
-        // Ошибки отдельных кадров видео не показываем: это нормально при поиске QR.
+        // Ошибки отдельных кадров видео при поиске QR не показываем.
       }
     );
 
@@ -986,29 +1098,64 @@ async function scanReceipt() {
   }
 }
 
-function operationLabel(op) {
-  if (op.category) return op.category;
-  if (op.type === 'credit') return 'Платёж по кредиту';
-  if (op.type === 'extra') return 'Досрочное погашение';
+function operationLabel(operation) {
+  if (operation.category) return operation.category;
+  if (operation.type === 'credit') return 'Платёж по кредиту';
+  if (operation.type === 'extra') return 'Досрочное погашение';
   return 'Операция';
+}
+
+function renderOperations() {
+  const visibleOperations = state.operations
+    .filter(operation => operationView === 'income'
+      ? operation.type === 'income'
+      : operation.type !== 'income')
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  document.getElementById('operations').innerHTML = visibleOperations.length
+    ? visibleOperations.map(operation => `
+        <div class="row">
+          <span class="row-main">
+            ${esc(operation.date)} · ${esc(operationLabel(operation))}
+            ${operation.recipient ? ' · ' + esc(operation.recipient) : ''}
+            ${operation.note ? '<br><span class="muted">' + esc(operation.note) + '</span>' : ''}
+            <br>
+            <button class="mini gray" onclick="editOperation('${esc(operation.id)}')">Изменить</button>
+            <button class="mini red" onclick="deleteOperation('${esc(operation.id)}')">Удалить</button>
+          </span>
+          <b>${money(operation.amount)}</b>
+        </div>
+      `).join('')
+    : `<div class="muted">Записей пока нет.</div>`;
+}
+
+function editOperation(id) {
+  const operation = state.operations.find(item => item.id === id);
+  if (!operation) return;
+  openOperation(operation.type, id);
 }
 
 function render() {
   const currentMonth = localDate().slice(0, 7);
-  const monthOperations = state.operations.filter(op => op.date?.startsWith(currentMonth));
+
+  const monthOperations = state.operations.filter(operation =>
+    operation.date?.startsWith(currentMonth)
+  );
 
   const income = monthOperations
-    .filter(op => op.type === 'income')
-    .reduce((sum, op) => sum + Number(op.amount || 0), 0);
+    .filter(operation => operation.type === 'income')
+    .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
 
   const expenses = monthOperations
-    .filter(op => op.type !== 'income')
-    .reduce((sum, op) => sum + Number(op.amount || 0), 0);
+    .filter(operation => operation.type !== 'income')
+    .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
 
   const totalDebt = state.credits.reduce((sum, credit) => {
     const paid = state.operations
-      .filter(op => op.creditId === credit.id)
-      .reduce((part, op) => part + (Number(op.principal) || 0), 0);
+      .filter(operation => operation.creditId === credit.id)
+      .reduce((part, operation) => part + (Number(operation.principal) || 0), 0);
+
     return sum + Math.max(0, credit.amount - paid);
   }, 0);
 
@@ -1016,32 +1163,36 @@ function render() {
   document.getElementById('monthBalance').textContent = money(income - expenses);
 
   document.getElementById('monthList').innerHTML = monthOperations.length
-    ? monthOperations.slice().sort((a, b) => b.date.localeCompare(a.date)).map(op => `
-        <div class="row">
-          <span class="row-main">
-            ${esc(op.date)} · ${esc(operationLabel(op))}
-            ${op.recipient ? ' · ' + esc(op.recipient) : ''}
-            ${op.note ? '<br><span class="muted">' + esc(op.note) + '</span>' : ''}
-          </span>
-          <b>${money(op.amount)}</b>
-        </div>
-      `).join('')
+    ? monthOperations
+        .slice()
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map(operation => `
+          <div class="row">
+            <span class="row-main">
+              ${esc(operation.date)} · ${esc(operationLabel(operation))}
+              ${operation.recipient ? ' · ' + esc(operation.recipient) : ''}
+              ${operation.note ? '<br><span class="muted">' + esc(operation.note) + '</span>' : ''}
+            </span>
+            <b>${money(operation.amount)}</b>
+          </div>
+        `)
+        .join('')
     : '<div class="muted">Операций в этом месяце пока нет.</div>';
 
-  document.getElementById('operations').innerHTML = state.operations.length
-    ? state.operations.slice().sort((a, b) => b.date.localeCompare(a.date)).map(op => `
-        <div class="row">
-          <span class="row-main">
-            ${esc(op.date)} · ${esc(operationLabel(op))}
-            ${op.recipient ? ' · ' + esc(op.recipient) : ''}
-            <br>
-            <button class="mini gray" onclick="openOperation('${esc(op.id)}')">Изменить</button>
-            <button class="mini red" onclick="deleteOperation('${esc(op.id)}')">Удалить</button>
-          </span>
-          <b>${money(op.amount)}</b>
-        </div>
-      `).join('')
-    : '<div class="muted">Операций пока нет.</div>';
+  document.getElementById('kidMonthList').innerHTML = state.kids.length
+    ? state.kids.map(child => {
+        const spent = monthOperations
+          .filter(operation => operation.recipient === child.name)
+          .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
+
+        return `
+          <div class="row">
+            <span>${esc(child.name)} · план ${money(child.plan)}</span>
+            <b>${money(spent)}</b>
+          </div>
+        `;
+      }).join('')
+    : '<div class="muted">Детей пока нет.</div>';
 
   document.getElementById('children').innerHTML = state.kids.length
     ? state.kids.map(child => `
@@ -1058,22 +1209,16 @@ function render() {
       `).join('')
     : '<div class="muted">Список пуст. Добавьте ребёнка кнопкой выше.</div>';
 
-  document.getElementById('kidMonthList').innerHTML = state.kids.length
-    ? state.kids.map(child => {
-        const spent = monthOperations
-          .filter(op => op.recipient === child.name)
-          .reduce((sum, op) => sum + Number(op.amount || 0), 0);
-        return `<div class="row"><span>${esc(child.name)} · план ${money(child.plan)}</span><b>${money(spent)}</b></div>`;
-      }).join('')
-    : '<div class="muted">Детей пока нет.</div>';
-
   document.getElementById('credits').innerHTML = state.credits.length
     ? state.credits.map(credit => {
         const paid = state.operations
-          .filter(op => op.creditId === credit.id)
-          .reduce((sum, op) => sum + (Number(op.principal) || 0), 0);
+          .filter(operation => operation.creditId === credit.id)
+          .reduce((sum, operation) => sum + (Number(operation.principal) || 0), 0);
+
         const remaining = Math.max(0, credit.amount - paid);
-        const percent = credit.amount ? Math.min(100, Math.round(paid / credit.amount * 100)) : 0;
+        const percent = credit.amount
+          ? Math.min(100, Math.round(paid / credit.amount * 100))
+          : 0;
 
         return `
           <div class="card">
@@ -1091,18 +1236,19 @@ function render() {
       }).join('')
     : '<div class="muted">Кредитов пока нет. Добавьте кредит кнопкой выше.</div>';
 
-  const allCategoryNames = [
+  const categoryNames = [
     ...state.categories.income,
     ...state.categories.expense,
     ...state.categories.kids
   ];
-  const uniqueNames = [...new Set(allCategoryNames)];
+  const uniqueCategoryNames = [...new Set(categoryNames)];
 
-  document.getElementById('summary').innerHTML = uniqueNames.length
-    ? uniqueNames.map(name => {
+  document.getElementById('summary').innerHTML = uniqueCategoryNames.length
+    ? uniqueCategoryNames.map(name => {
         const total = monthOperations
-          .filter(op => op.category === name)
-          .reduce((sum, op) => sum + Number(op.amount || 0), 0);
+          .filter(operation => operation.category === name)
+          .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
+
         return `<div class="row"><span>${esc(name)}</span><b>${money(total)}</b></div>`;
       }).join('')
     : '<div class="muted">Категории пока не добавлены.</div>';
@@ -1119,6 +1265,7 @@ function render() {
       `).join('')
     : '<div class="muted">Список категорий пуст.</div>';
 
+  renderOperations();
   updateOperationForm();
 }
 
@@ -1128,22 +1275,29 @@ document.getElementById('opCategory').addEventListener('change', updateOperation
 document.getElementById('opDate').value = localDate();
 
 function exportBackup() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(state, null, 2)], {
+    type: 'application/json'
+  });
+
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
+
   link.href = url;
   link.download = 'finance-backup.json';
   link.click();
+
   URL.revokeObjectURL(url);
 }
 
 function resetData() {
   if (!confirm('Удалить все данные приложения?')) return;
+
   state = emptyState();
   saveState();
 }
 
 render();
+setOperationView('income');
 </script>
 </body>
 </html>
