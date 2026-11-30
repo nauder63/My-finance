@@ -1225,6 +1225,16 @@ function saveOperation() {
       return;
     }
   } else {
+    const duplicate = findDuplicateReceipt(
+  operation.receiptKey,
+  operation.id
+);
+
+if (duplicate) {
+  alert('Этот чек уже добавлен в операции. Повторно сохранить его нельзя.');
+  return;
+}
+
     const selected = document.getElementById('opCategory').value;
     const separator = selected.indexOf('::');
 
@@ -1450,25 +1460,49 @@ function showCredit(id) {
   document.getElementById('detailsModal').classList.add('open');
 }
 function getReceiptKey(decodedText) {
-  let query = String(decodedText || '');
+  const raw = String(decodedText || '').trim();
+  if (!raw) return null;
 
-  if (query.includes('?')) {
-    query = query.slice(query.indexOf('?') + 1).split('#')[0];
+  let query = raw;
+
+  try {
+    // Работает и для URL с параметрами, и для обычной строки QR.
+    const url = new URL(raw);
+    if (url.search) query = url.search.slice(1);
+  } catch (_) {
+    // Например, QR содержит строку вида t=...&s=...&fn=...
   }
 
-  query = query.replace(/^[?#]/, '');
-
+  query = query.split('#')[0].replace(/^[?&]/, '');
   const params = new URLSearchParams(query);
-  const fiscalDrive = (params.get('fn') || '').trim();
-  const documentNumber = (params.get('i') || '').trim();
-  const fiscalSign = (params.get('fp') || '').trim();
 
-  // Без этих трёх реквизитов нельзя надёжно распознать повтор чека.
-  if (!fiscalDrive || !documentNumber || !fiscalSign) {
-    return null;
+  const getParam = name => {
+    const entry = [...params.entries()]
+      .find(([key]) => key.toLowerCase() === name);
+
+    return (entry?.[1] || '').trim();
+  };
+
+  const fiscalDrive = getParam('fn');
+  const documentNumber = getParam('i');
+  const fiscalSign = getParam('fp');
+
+  // Основной ключ: фискальный накопитель + номер документа + фискальный признак.
+  if (fiscalDrive && documentNumber && fiscalSign) {
+    return `fiscal:${fiscalDrive}:${documentNumber}:${fiscalSign}`;
   }
 
-  return `${fiscalDrive}:${documentNumber}:${fiscalSign}`;
+  // Запасной ключ, если параметры QR не удалось разобрать.
+  return `qr:${raw.replace(/\s+/g, '').toLowerCase()}`;
+}
+
+function findDuplicateReceipt(receiptKey, excludeOperationId = null) {
+  if (!receiptKey) return null;
+
+  return state.operations.find(operation =>
+    operation.receiptKey === receiptKey &&
+    operation.id !== excludeOperationId
+  ) || null;
 }
 
 function findDuplicateReceipt(receiptKey, excludeOperationId = null) {
@@ -1551,9 +1585,13 @@ async function scanReceipt() {
 
         if (!receiptKey) {
           pendingReceiptKey = null;
-          setQrStatus(
-            'QR-код считан, но в нём нет фискальных реквизитов для проверки повтора. Чек не добавлен.'
-          );
+          setQrStatus('Не удалось получить ключ из QR-кода. Чек не добавлен.');
+          return;
+        }
+
+        // Не даём считать тот же чек повторно в ещё не сохранённой операции.
+        if (pendingReceiptKey === receiptKey) {
+          setQrStatus('Этот QR-код уже считан в текущей операции.');
           return;
         }
 
@@ -1570,13 +1608,20 @@ async function scanReceipt() {
           return;
         }
 
-        let query = decodedText;
+        let query = String(decodedText || '');
 
-        if (query.includes('?')) {
-          query = query.slice(query.indexOf('?') + 1).split('#')[0];
+        try {
+          const url = new URL(query);
+          if (url.search) query = url.search.slice(1);
+        } catch (_) {
+          if (query.includes('?')) {
+            query = query.slice(query.indexOf('?') + 1);
+          }
         }
 
+        query = query.split('#')[0].replace(/^[?&]/, '');
         const params = new URLSearchParams(query);
+
         const rawDate = params.get('t') || '';
         const dateMatch = rawDate.match(/^(\d{4})(\d{2})(\d{2})/);
         const amount = Number((params.get('s') || '').replace(',', '.'));
@@ -1599,7 +1644,7 @@ async function scanReceipt() {
         );
       },
       () => {
-        // Ошибки отдельных кадров видео во время поиска QR не показываем.
+        // Ошибки отдельных кадров во время поиска QR не показываем.
       }
     );
 
@@ -1614,6 +1659,8 @@ async function scanReceipt() {
     scannerStarting = false;
   }
 }
+
+
 
   function operationLabel(operation) {
   if (operation.category) return operation.category;
