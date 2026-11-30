@@ -6,11 +6,43 @@
   <meta name="theme-color" content="#f2f2f7">
   <title>Финансы</title>
 
-  <!-- Библиотека QR должна находиться в www/libs/html5-qrcode.min.js -->
+  <!-- QR-библиотека: www/libs/html5-qrcode.min.js -->
   <script src="./libs/html5-qrcode.min.js"></script>
 
   <style>
-    :root {
+    .avalanche-box {
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid #ffd60a;
+  border-radius: 14px;
+  background: #fffbea;
+}
+
+.avalanche-badge {
+  display: inline-block;
+  margin: 6px 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #fff0a6;
+  color: #6b4e00;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.avalanche-first {
+  border: 2px solid #ff9500;
+  background: #fff8ec;
+}
+
+.avalanche-result-row {
+  padding: 8px 0;
+  border-bottom: 1px solid #eadfbd;
+}
+
+.avalanche-result-row:last-child {
+  border-bottom: 0;
+}
+:root {
       --bg: #f2f2f7;
       --card: #fff;
       --text: #1c1c1e;
@@ -145,6 +177,7 @@
 
     .mini.gray { background: #8e8e93; }
     .mini.red { background: var(--red); }
+    .mini.orange { background: var(--orange); }
 
     .operation-switch {
       display: grid;
@@ -337,6 +370,28 @@
   </section>
 
   <section id="tab-credits" class="tab">
+   <div class="avalanche-box">
+  <div class="title">Погашение кредитов — метод «лавина»</div>
+
+  <div class="muted">
+    Укажите, сколько рублей в месяц вы можете платить дополнительно
+    сверх обязательных платежей по всем кредитам.
+  </div>
+
+  <label for="avalancheExtra">Дополнительно в месяц, ₽</label>
+  <input
+    type="number"
+    id="avalancheExtra"
+    min="0"
+    step="0.01"
+    value="0"
+    oninput="render()"
+    onchange="saveAvalancheBudget()"
+  >
+
+  <div id="avalancheResult" style="margin-top:10px"></div>
+</div>
+ 
     <button class="btn" onclick="openCredit()">＋ Добавить кредит</button>
     <div class="card" style="margin-top:12px">
       <div class="title">Кредиты</div>
@@ -363,31 +418,23 @@
       </select>
 
       <div id="categories" style="margin-top:8px"></div>
-      <button class="btn" onclick="addCategory()">＋ Добавить категорию</button>
+     <button class="btn" onclick="showCategoryForm()">＋ Добавить категорию</button>
     </div>
+<div id="categoryForm" style="display:none; margin-top:12px">
+  <label for="newCategoryName">Название категории</label>
+  <input id="newCategoryName" type="text" maxlength="60"
+         placeholder="Например, Зарплата">
+
+  <button class="btn green" onclick="saveNewCategory()">Сохранить</button>
+  <button class="btn orange" onclick="cancelCategoryForm()">Отмена</button>
+</div>
 
     <div class="card">
       <div class="title">Резервная копия</div>
-
-      <button class="btn orange" onclick="exportBackup()">
-        Скачать данные
-      </button>
-
-      <button class="btn green" onclick="openBackupPicker()">
-        Восстановить данные из резервной копии
-      </button>
-
-      <input
-        type="file"
-        id="backupFile"
-        accept=".json,application/json"
-        style="display:none"
-        onchange="importBackupFile(this)"
-      >
-
-      <button class="btn red" onclick="resetData()">
-        Сбросить все данные
-      </button>
+      <button class="btn orange" onclick="exportBackup()">Скачать данные</button>
+      <button class="btn green" onclick="openBackupPicker()">Восстановить данные из резервной копии</button>
+      <input type="file" id="backupFile" accept=".json,application/json" style="display:none" onchange="importBackupFile(this)">
+      <button class="btn red" onclick="resetData()">Сбросить все данные</button>
     </div>
   </section>
 </main>
@@ -474,7 +521,7 @@
 <div class="modal" id="creditModal">
   <div class="sheet">
     <div class="row">
-      <b>Новый кредит</b>
+      <b id="creditModalTitle">Новый кредит</b>
       <button class="mini gray" onclick="closeModal('creditModal')">Закрыть</button>
     </div>
 
@@ -493,7 +540,7 @@
     <label for="creditFirstDate">Дата первого платежа</label>
     <input type="date" id="creditFirstDate">
 
-    <button class="btn" onclick="saveCredit()">Создать кредит и график</button>
+    <button class="btn" id="saveCreditButton" onclick="saveCredit()">Создать кредит и график</button>
   </div>
 </div>
 
@@ -511,9 +558,11 @@
 'use strict';
 
 const STORAGE_KEY = 'finance_app_v1';
-let state = loadState();
+let state = emptyState();
+let saveQueue = Promise.resolve();
 let operationView = 'income';
 let editingOperationId = null;
+let editingCreditId = null;
 let scanner = null;
 let scannerStarting = false;
 
@@ -526,9 +575,14 @@ function emptyState() {
   };
 }
 
-function loadState() {
+async function loadState() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const raw = window.financeStore
+      ? await window.financeStore.read()
+      : localStorage.getItem(STORAGE_KEY);
+
+    const saved = raw ? JSON.parse(raw) : null;
+
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
       return emptyState();
     }
@@ -543,7 +597,9 @@ function loadState() {
     );
 
     for (const key of ['income', 'expense', 'kids']) {
-      if (!Array.isArray(result.categories[key])) result.categories[key] = [];
+      if (!Array.isArray(result.categories[key])) {
+        result.categories[key] = [];
+      }
     }
 
     return result;
@@ -553,6 +609,25 @@ function loadState() {
   }
 }
 
+async function persistState(value) {
+  const text = JSON.stringify(value);
+
+  // Записи выполняются последовательно.
+  // В Electron данные попадают в finance-data.json,
+  // а в браузере и Android остаются в localStorage.
+  saveQueue = saveQueue
+    .catch(() => {})
+    .then(async () => {
+      if (window.financeStore) {
+        await window.financeStore.write(text);
+      } else {
+        localStorage.setItem(STORAGE_KEY, text);
+      }
+    });
+
+  return saveQueue;
+}
+
 function localDate() {
   const now = new Date();
   const offset = now.getTimezoneOffset();
@@ -560,8 +635,12 @@ function localDate() {
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   render();
+
+  persistState(state).catch(error => {
+    console.error('Не удалось сохранить базу:', error);
+    alert('Не удалось сохранить данные. Проверьте, что папка приложения доступна для записи.');
+  });
 }
 
 function esc(value) {
@@ -578,6 +657,269 @@ function money(value) {
   return (Number(value) || 0).toLocaleString('ru-RU', {
     maximumFractionDigits: 2
   }) + ' ₽';
+}
+
+/* Преобразует дату YYYY-MM-DD в формат «1 января 2025». */
+let avalanchePlan = null;
+
+function getCurrentCreditBalances() {
+  return state.credits.map(credit => {
+    const principalPaid = state.operations
+      .filter(operation => operation.creditId === credit.id)
+      .reduce((sum, operation) => sum + (Number(operation.principal) || 0), 0);
+
+    const originalAmount = Number(credit.amount) || 0;
+    const balance = Math.max(0, originalAmount - principalPaid);
+
+    return {
+      id: credit.id,
+      name: credit.name || 'Без названия',
+      rate: Math.max(0, Number(credit.rate) || 0),
+      balanceCents: Math.round(balance * 100),
+      minPaymentCents: Math.max(
+        0,
+        Math.round((Number(credit.regularPayment) || 0) * 100)
+      )
+    };
+  });
+}
+
+function buildAvalanchePlan(extraAmount) {
+  const debts = getCurrentCreditBalances()
+    .filter(debt => debt.balanceCents > 0);
+
+  if (!debts.length) {
+    return {
+      status: 'empty',
+      rows: [],
+      rankById: new Map(),
+      months: 0,
+      totalInterestCents: 0
+    };
+  }
+
+  // Приоритет: выше ставка — раньше погашение.
+  // При одинаковых ставках раньше идёт меньший остаток.
+  const priority = debts
+    .slice()
+    .sort((a, b) =>
+      (b.rate - a.rate) || (a.balanceCents - b.balanceCents)
+    );
+
+  const rankById = new Map(
+    priority.map((debt, index) => [debt.id, index + 1])
+  );
+
+  const extraCents = Math.max(0, Math.round((Number(extraAmount) || 0) * 100));
+
+  let totalInterestCents = 0;
+  let completedMonths = 0;
+  let stalled = false;
+
+  const payoffMonthById = new Map();
+
+  // Ограничение защищает от бесконечного расчёта при нулевых
+  // или недостаточных ежемесячных платежах.
+  for (let month = 1; month <= 1200; month++) {
+    const balanceAtStart = debts.reduce(
+      (sum, debt) => sum + debt.balanceCents,
+      0
+    );
+
+    if (balanceAtStart <= 0) break;
+
+    // Сначала начисляем месячные проценты.
+    for (const debt of debts) {
+      if (debt.balanceCents <= 0) continue;
+
+      const interestCents = Math.round(
+        debt.balanceCents * debt.rate / 1200
+      );
+
+      debt.balanceCents += interestCents;
+      debt.interestPaidCents =
+        (debt.interestPaidCents || 0) + interestCents;
+      totalInterestCents += interestCents;
+    }
+
+    // Дополнительный бюджет плюс обязательные платежи,
+    // освободившиеся после закрытия кредитов.
+    let extraPool = extraCents;
+
+    for (const debt of debts) {
+      if (debt.balanceCents <= 0) {
+        extraPool += debt.minPaymentCents;
+      }
+    }
+
+    // Вносим обязательный платёж по каждому активному кредиту.
+    for (const debt of debts) {
+      if (debt.balanceCents <= 0) continue;
+
+      const payment = Math.min(
+        debt.balanceCents,
+        debt.minPaymentCents
+      );
+
+      debt.balanceCents -= payment;
+
+      // Неиспользованная часть обязательного платежа
+      // тоже направляется на следующий кредит по ставке.
+      extraPool += debt.minPaymentCents - payment;
+
+      if (debt.balanceCents <= 0 && !payoffMonthById.has(debt.id)) {
+        debt.balanceCents = 0;
+        payoffMonthById.set(debt.id, month);
+      }
+    }
+
+    // Затем направляем свободную сумму в порядке «лавины».
+    for (const debt of priority) {
+      if (extraPool <= 0) break;
+      if (debt.balanceCents <= 0) continue;
+
+      const payment = Math.min(debt.balanceCents, extraPool);
+      debt.balanceCents -= payment;
+      extraPool -= payment;
+
+      if (debt.balanceCents <= 0 && !payoffMonthById.has(debt.id)) {
+        debt.balanceCents = 0;
+        payoffMonthById.set(debt.id, month);
+      }
+    }
+
+    const balanceAtEnd = debts.reduce(
+      (sum, debt) => sum + debt.balanceCents,
+      0
+    );
+
+    completedMonths = month;
+
+    // Если после платежей общий долг не уменьшился,
+    // заданных платежей недостаточно для расчётного погашения.
+    if (balanceAtEnd >= balanceAtStart && balanceAtEnd > 0) {
+      stalled = true;
+      break;
+    }
+
+    if (balanceAtEnd <= 0) break;
+  }
+
+  const stillOwed = debts.some(debt => debt.balanceCents > 0);
+
+  return {
+    status: stalled ? 'stalled' : (stillOwed ? 'limit' : 'ok'),
+    rows: priority.map(debt => ({
+      ...debt,
+      payoffMonth: payoffMonthById.get(debt.id) || null
+    })),
+    rankById,
+    months: completedMonths,
+    totalInterestCents
+  };
+}
+
+function renderAvalanchePanel() {
+  const input = document.getElementById('avalancheExtra');
+  const output = document.getElementById('avalancheResult');
+
+  if (!input || !output) return;
+
+  // Во время ввода не перезаписываем значение поля.
+  if (document.activeElement !== input) {
+    input.value = String(Number(state.avalancheExtra) || 0);
+  }
+
+  const extra = Math.max(0, Number(input.value) || 0);
+  avalanchePlan = buildAvalanchePlan(extra);
+
+  if (avalanchePlan.status === 'empty') {
+    output.innerHTML =
+      '<div class="muted">Добавьте кредит с остатком долга, чтобы увидеть расчёт.</div>';
+    return;
+  }
+
+  let summary = '';
+
+  if (avalanchePlan.status === 'ok') {
+    summary = `
+      <div class="avalanche-result-row">
+        Расчётный срок до погашения всех кредитов:
+        <b>${avalanchePlan.months} мес.</b>
+      </div>
+      <div class="avalanche-result-row">
+        Расчётные проценты за период:
+        <b>${money(avalanchePlan.totalInterestCents / 100)}</b>
+      </div>
+    `;
+  } else if (avalanchePlan.status === 'stalled') {
+    summary = `
+      <div class="avalanche-result-row">
+        <b>Не удалось рассчитать погашение:</b>
+        при указанных ставках и платежах долг не уменьшается.
+        Проверьте обязательные платежи и суммы.
+      </div>
+    `;
+  } else {
+    summary = `
+      <div class="avalanche-result-row">
+        Расчёт превысил ограничение в 1200 месяцев.
+        Проверьте суммы платежей и ставки.
+      </div>
+    `;
+  }
+
+  const rows = avalanchePlan.rows.map(debt => {
+    const payoffText = debt.payoffMonth
+      ? `Расчётное погашение: месяц ${debt.payoffMonth}`
+      : 'Погашение не рассчитано';
+
+    return `
+      <div class="avalanche-result-row">
+        <b>№${avalanchePlan.rankById.get(debt.id)} — ${esc(debt.name)}</b><br>
+        Ставка: ${debt.rate}% · Остаток: ${money(debt.balanceCents / 100)}<br>
+        <span class="muted">${payoffText}</span>
+      </div>
+    `;
+  }).join('');
+
+  output.innerHTML = summary + rows;
+}
+
+async function saveAvalancheBudget() {
+  const input = document.getElementById('avalancheExtra');
+  if (!input) return;
+
+  const value = Math.max(0, Number(input.value) || 0);
+  state.avalancheExtra = value;
+
+  try {
+    await persistState(state);
+  } catch (error) {
+    console.error('Не удалось сохранить сумму дополнительного платежа:', error);
+    alert('Не удалось сохранить настройку метода «лавина».');
+  }
+}
+
+function formatDate(value) {
+  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return value || '';
+
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3])
+  );
+
+  const parts = new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).formatToParts(date);
+
+  const getPart = type => parts.find(part => part.type === type)?.value || '';
+
+  return `${getPart('day')} ${getPart('month')} ${getPart('year')}`;
 }
 
 function showTab(id, title, button) {
@@ -612,6 +954,7 @@ function addOperationFromCurrentTab() {
 
 async function closeModal(id) {
   if (id === 'opModal') await stopQrScanner();
+  if (id === 'creditModal') editingCreditId = null;
   document.getElementById(id).classList.remove('open');
 }
 
@@ -620,6 +963,7 @@ function addChild() {
   if (!input || !input.trim()) return;
 
   const name = input.trim();
+
   if (state.kids.some(k => k.name.toLowerCase() === name.toLowerCase())) {
     alert('Ребёнок с таким именем уже есть.');
     return;
@@ -646,6 +990,7 @@ function editChild(id) {
   if (!input || !input.trim()) return;
 
   const name = input.trim();
+
   if (state.kids.some(k => k.id !== id && k.name.toLowerCase() === name.toLowerCase())) {
     alert('Ребёнок с таким именем уже есть.');
     return;
@@ -681,20 +1026,63 @@ function deleteChild(id) {
   saveState();
 }
 
-function addCategory() {
-  const type = document.getElementById('categoryType').value;
-  const input = prompt('Название категории:');
-  if (!input || !input.trim()) return;
+function showCategoryForm() {
+  const form = document.getElementById('categoryForm');
+  const input = document.getElementById('newCategoryName');
 
-  const name = input.trim();
-  if (state.categories[type].includes(name)) {
-    alert('Такая категория уже есть.');
+  form.style.display = 'block';
+  input.value = '';
+  input.focus();
+}
+
+function cancelCategoryForm() {
+  document.getElementById('categoryForm').style.display = 'none';
+  document.getElementById('newCategoryName').value = '';
+}
+
+async function saveNewCategory() {
+  const type = document.getElementById('categoryType').value;
+  const input = document.getElementById('newCategoryName');
+  const name = input.value.trim();
+
+  if (!['income', 'expense', 'kids'].includes(type)) {
+    alert('Не удалось определить тип категории.');
     return;
   }
 
-  state.categories[type].push(name);
-  saveState();
+  if (!name) {
+    alert('Введите название категории.');
+    input.focus();
+    return;
+  }
+
+  const list = state.categories[type];
+
+  if (!Array.isArray(list)) {
+    alert('Список категорий недоступен.');
+    return;
+  }
+
+  if (list.some(item => item.toLowerCase() === name.toLowerCase())) {
+    alert('Такая категория уже есть.');
+    input.focus();
+    return;
+  }
+
+  list.push(name);
+  render();
+
+  try {
+    await persistState(state);
+    cancelCategoryForm();
+  } catch (error) {
+    list.pop();
+    render();
+    console.error('Ошибка сохранения категории:', error);
+    alert('Не удалось сохранить категорию. Проверьте доступ к файлу базы данных.');
+  }
 }
+
 
 function deleteCategory(type, index) {
   const name = state.categories[type][index];
@@ -853,6 +1241,7 @@ function saveOperation() {
       }
 
       operation.recipient = document.getElementById('opRecipient').value;
+
       if (!operation.recipient) {
         alert('Выберите ребёнка.');
         return;
@@ -903,6 +1292,7 @@ function scheduleFor(amount, annualRate, months, firstDate) {
     balance = Math.max(0, Math.round((balance - principal) * 100) / 100);
 
     const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+
     rows.push({
       date: local.toISOString().slice(0, 10),
       payment,
@@ -915,13 +1305,31 @@ function scheduleFor(amount, annualRate, months, firstDate) {
   return rows;
 }
 
-function openCredit() {
-  ['creditName', 'creditAmount', 'creditRate', 'creditTerm'].forEach(id => {
-    document.getElementById(id).value = '';
-  });
+function openCredit(id = null) {
+  editingCreditId = id;
 
-  document.getElementById('creditFirstDate').value = localDate();
+  const credit = id
+    ? state.credits.find(item => item.id === id)
+    : null;
+
+  document.getElementById('creditModalTitle').textContent =
+    credit ? 'Изменить параметры кредита' : 'Новый кредит';
+
+  document.getElementById('saveCreditButton').textContent =
+    credit ? 'Сохранить изменения' : 'Создать кредит и график';
+
+  document.getElementById('creditName').value = credit?.name || '';
+  document.getElementById('creditAmount').value = credit?.amount ?? '';
+  document.getElementById('creditRate').value = credit?.rate ?? '';
+  document.getElementById('creditTerm').value = credit?.term ?? '';
+  document.getElementById('creditFirstDate').value =
+    credit?.firstDate || localDate();
+
   document.getElementById('creditModal').classList.add('open');
+}
+
+function editCredit(id) {
+  openCredit(id);
 }
 
 function saveCredit() {
@@ -940,24 +1348,44 @@ function saveCredit() {
   }
 
   const schedule = scheduleFor(amount, rate, term, firstDate);
+  const existingIndex = state.credits.findIndex(
+    credit => credit.id === editingCreditId
+  );
 
-  state.credits.push({
-    id: 'credit_' + Date.now(),
-    name,
-    amount,
-    rate,
-    term,
-    firstDate,
-    schedule,
-    regularPayment: schedule[0]?.payment || 0
-  });
+  if (existingIndex >= 0) {
+    const existingCredit = state.credits[existingIndex];
 
+    state.credits[existingIndex] = {
+      ...existingCredit,
+      name,
+      amount,
+      rate,
+      term,
+      firstDate,
+      schedule,
+      regularPayment: schedule[0]?.payment || 0
+    };
+  } else {
+    state.credits.push({
+      id: 'credit_' + Date.now(),
+      name,
+      amount,
+      rate,
+      term,
+      firstDate,
+      schedule,
+      regularPayment: schedule[0]?.payment || 0
+    });
+  }
+
+  editingCreditId = null;
   closeModal('creditModal');
   saveState();
 }
 
 function deleteCredit(id) {
   const hasOperations = state.operations.some(operation => operation.creditId === id);
+
   const message = hasOperations
     ? 'Удалить кредит и связанные с ним платежи?'
     : 'Удалить кредит?';
@@ -980,7 +1408,7 @@ function showCredit(id) {
   let html = `
     <div class="card">
       <div>Сумма кредита: <b>${money(credit.amount)}</b></div>
-      <div>Ставка: <b>${credit.rate}%</b></div>
+      <div>Ставка: <b>${Number(credit.rate) || 0}%</b></div>
       <div>Плановый платёж: <b>${money(credit.regularPayment)}</b></div>
       <div>Погашено основного долга: <b>${money(paidPrincipal)}</b></div>
       <div>Расчётный остаток: <b>${money(Math.max(0, credit.amount - paidPrincipal))}</b></div>
@@ -991,7 +1419,7 @@ function showCredit(id) {
   html += (credit.schedule || []).map((row, index) => `
     <div class="row">
       <span class="row-main">
-        <b>${index + 1}. ${esc(row.date)}</b><br>
+        <b>${index + 1}. ${esc(formatDate(row.date))}</b><br>
         <span class="muted">
           Основной долг ${money(row.principal)} · Проценты ${money(row.interest)}<br>
           Остаток ${money(row.balance)}
@@ -1132,7 +1560,7 @@ function renderOperations() {
     ? visibleOperations.map(operation => `
         <div class="row">
           <span class="row-main">
-            ${esc(operation.date)} · ${esc(operationLabel(operation))}
+            ${esc(formatDate(operation.date))} · ${esc(operationLabel(operation))}
             ${operation.recipient ? ' · ' + esc(operation.recipient) : ''}
             ${operation.note ? '<br><span class="muted">' + esc(operation.note) + '</span>' : ''}
             <br>
@@ -1145,7 +1573,7 @@ function renderOperations() {
     : '<div class="muted">Записей пока нет.</div>';
 }
 
-function render() {
+function render() {renderAvalanchePanel();
   const currentMonth = localDate().slice(0, 7);
   const monthOperations = state.operations.filter(operation =>
     operation.date?.startsWith(currentMonth)
@@ -1171,16 +1599,19 @@ function render() {
   document.getElementById('monthBalance').textContent = money(income - expenses);
 
   document.getElementById('monthList').innerHTML = monthOperations.length
-    ? monthOperations.slice().sort((a, b) => b.date.localeCompare(a.date)).map(operation => `
-        <div class="row">
-          <span class="row-main">
-            ${esc(operation.date)} · ${esc(operationLabel(operation))}
-            ${operation.recipient ? ' · ' + esc(operation.recipient) : ''}
-            ${operation.note ? '<br><span class="muted">' + esc(operation.note) + '</span>' : ''}
-          </span>
-          <b>${money(operation.amount)}</b>
-        </div>
-      `).join('')
+    ? monthOperations
+        .slice()
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        .map(operation => `
+          <div class="row">
+            <span class="row-main">
+              ${esc(formatDate(operation.date))} · ${esc(operationLabel(operation))}
+              ${operation.recipient ? ' · ' + esc(operation.recipient) : ''}
+              ${operation.note ? '<br><span class="muted">' + esc(operation.note) + '</span>' : ''}
+            </span>
+            <b>${money(operation.amount)}</b>
+          </div>
+        `).join('')
     : '<div class="muted">Операций в этом месяце пока нет.</div>';
 
   document.getElementById('kidMonthList').innerHTML = state.kids.length
@@ -1189,10 +1620,12 @@ function render() {
           .filter(operation => operation.recipient === child.name)
           .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
 
-        return `<div class="row">
-          <span>${esc(child.name)} · план ${money(child.plan)}</span>
-          <b>${money(spent)}</b>
-        </div>`;
+        return `
+          <div class="row">
+            <span>${esc(child.name)} · план ${money(child.plan)}</span>
+            <b>${money(spent)}</b>
+          </div>
+        `;
       }).join('')
     : '<div class="muted">Детей пока нет.</div>';
 
@@ -1211,27 +1644,54 @@ function render() {
       `).join('')
     : '<div class="muted">Список пуст. Добавьте ребёнка кнопкой выше.</div>';
 
-  document.getElementById('credits').innerHTML = state.credits.length
+    document.getElementById('credits').innerHTML = state.credits.length
     ? state.credits.map(credit => {
         const paid = state.operations
           .filter(operation => operation.creditId === credit.id)
-          .reduce((sum, operation) => sum + (Number(operation.principal) || 0), 0);
+          .reduce((sum, operation) =>
+            sum + (Number(operation.principal) || 0), 0);
 
         const amount = Number(credit.amount) || 0;
         const remaining = Math.max(0, amount - paid);
-        const percent = amount ? Math.min(100, Math.round(paid / amount * 100)) : 0;
+        const percent = amount
+          ? Math.min(100, Math.round(paid / amount * 100))
+          : 0;
+
+        const rank = avalanchePlan?.rankById.get(credit.id);
+        const priorityClass = rank === 1 ? 'avalanche-first' : '';
+        const badge = rank
+          ? `<div class="avalanche-badge">
+               Лавина №${rank}${rank === 1 ? ' · гасить первым' : ''}
+             </div>`
+          : '';
 
         return `
-          <div class="card">
+          <div class="card ${priorityClass}">
             <div class="row">
               <b>${esc(credit.name)}</b>
-              <button class="mini red" onclick="deleteCredit('${esc(credit.id)}')">Удалить</button>
+              <span class="row-actions">
+                <button class="mini orange"
+                  onclick="editCredit('${esc(credit.id)}')">Изменить</button>
+                <button class="mini red"
+                  onclick="deleteCredit('${esc(credit.id)}')">Удалить</button>
+              </span>
             </div>
+
+            ${badge}
+
             <div class="muted">
-              ${Number(credit.rate) || 0}% годовых · платёж ${money(credit.regularPayment)} · остаток ${money(remaining)}
+              Ставка: ${Number(credit.rate) || 0}% годовых ·
+              платёж: ${money(credit.regularPayment)} ·
+              остаток: ${money(remaining)}
             </div>
-            <div class="progress"><div style="width:${percent}%"></div></div>
-            <button class="mini" onclick="showCredit('${esc(credit.id)}')">График и детали</button>
+
+            <div class="progress">
+              <div style="width:${percent}%"></div>
+            </div>
+
+            <button class="mini" onclick="showCredit('${esc(credit.id)}')">
+              График и детали
+            </button>
           </div>
         `;
       }).join('')
@@ -1353,10 +1813,12 @@ async function importBackupFile(input) {
     }
 
     const previousState = state;
-    state = restoredState;
 
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      // Сначала ждём записи резервной копии в файл базы данных,
+      // затем обновляем состояние на экране.
+      await persistState(restoredState);
+      state = restoredState;
       render();
       alert('Данные успешно восстановлены.');
     } catch (error) {
@@ -1380,10 +1842,15 @@ function resetData() {
 document.getElementById('categoryType').addEventListener('change', render);
 document.getElementById('opType').addEventListener('change', updateOperationForm);
 document.getElementById('opCategory').addEventListener('change', updateOperationForm);
-document.getElementById('opDate').value = localDate();
 
-render();
-setOperationView('income');
+async function initializeApp() {
+  state = await loadState();
+  document.getElementById('opDate').value = localDate();
+  render();
+  setOperationView('income');
+}
+
+initializeApp();
 </script>
 </body>
 </html>
