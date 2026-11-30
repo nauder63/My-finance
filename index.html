@@ -1231,8 +1231,8 @@ function saveOperation() {
 );
 
 if (duplicate) {
-  alert('Этот чек уже добавлен в операции. Повторно сохранить его нельзя.');
-  return;
+  setQrStatus('Этот чек уже добавлен в операции. Повторно сохранить его нельзя.',  'error');
+return;
 }
 
     const selected = document.getElementById('opCategory').value;
@@ -1514,9 +1514,13 @@ function findDuplicateReceipt(receiptKey, excludeOperationId = null) {
   ) || null;
 }
 
-function setQrStatus(message) {
-  document.getElementById('qrStatus').textContent = message;
+function setQrStatus(message, type = 'info') {
+  const status = document.getElementById('qrStatus');
+  status.textContent = message;
+  status.style.color = type === 'error' ? '#d70015' : '';
+  status.style.fontWeight = type === 'error' ? '700' : '';
 }
+
 
 async function stopQrScanner() {
   const box = document.getElementById('qrBox');
@@ -1602,9 +1606,7 @@ async function scanReceipt() {
 
         if (duplicate) {
           pendingReceiptKey = null;
-          setQrStatus(
-            'Этот чек уже добавлен в операции. Повторно добавить его нельзя.'
-          );
+          setQrStatus('Этот чек уже добавлен в операции. Повторно добавить его нельзя.',  'error');
           return;
         }
 
