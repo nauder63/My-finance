@@ -565,6 +565,7 @@ let editingOperationId = null;
 let editingCreditId = null;
 let scanner = null;
 let scannerStarting = false;
+let pendingReceiptKey = null;
 
 function emptyState() {
   return {
@@ -953,7 +954,10 @@ function addOperationFromCurrentTab() {
 }
 
 async function closeModal(id) {
-  if (id === 'opModal') await stopQrScanner();
+  if (id === 'opModal') {
+  await stopQrScanner();
+  pendingReceiptKey = null;
+}
   if (id === 'creditModal') editingCreditId = null;
   document.getElementById(id).classList.remove('open');
 }
@@ -1146,6 +1150,7 @@ function updateOperationForm() {
 
 function openOperation(type = 'expense', id = null) {
   editingOperationId = id;
+  pendingReceiptKey = null;
 
   const operation = id
     ? state.operations.find(item => item.id === id)
@@ -1188,7 +1193,7 @@ function openOperation(type = 'expense', id = null) {
 function saveOperation() {
   const type = document.getElementById('opType').value;
   const date = document.getElementById('opDate').value;
-
+  const existingOperation = state.operations.find(item => item.id === editingOperationId);
   if (!date) {
     alert('Укажите дату операции.');
     return;
@@ -1200,7 +1205,10 @@ function saveOperation() {
     date,
     note: document.getElementById('opNote').value.trim()
   };
-
+  const receiptKey = pendingReceiptKey || existingOperation?.receiptKey;
+  if (receiptKey) {
+    operation.receiptKey = receiptKey;
+  }
   if (type === 'credit' || type === 'extra') {
     operation.creditId = document.getElementById('opCredit').value;
     operation.principal = Number(document.getElementById('opPrincipal').value) || 0;
@@ -1248,7 +1256,15 @@ function saveOperation() {
       }
     }
   }
+  const duplicate = findDuplicateReceipt(
+  operation.receiptKey,
+  operation.id
+);
 
+if (duplicate) {
+  alert('Этот чек уже добавлен в операции. Повторно сохранить его нельзя.');
+  return;
+}
   const index = state.operations.findIndex(item => item.id === editingOperationId);
 
   if (index >= 0) state.operations[index] = operation;
@@ -1433,6 +1449,36 @@ function showCredit(id) {
   document.getElementById('detailsBody').innerHTML = html;
   document.getElementById('detailsModal').classList.add('open');
 }
+function getReceiptKey(decodedText) {
+  let query = String(decodedText || '');
+
+  if (query.includes('?')) {
+    query = query.slice(query.indexOf('?') + 1).split('#')[0];
+  }
+
+  query = query.replace(/^[?#]/, '');
+
+  const params = new URLSearchParams(query);
+  const fiscalDrive = (params.get('fn') || '').trim();
+  const documentNumber = (params.get('i') || '').trim();
+  const fiscalSign = (params.get('fp') || '').trim();
+
+  // Без этих трёх реквизитов нельзя надёжно распознать повтор чека.
+  if (!fiscalDrive || !documentNumber || !fiscalSign) {
+    return null;
+  }
+
+  return `${fiscalDrive}:${documentNumber}:${fiscalSign}`;
+}
+
+function findDuplicateReceipt(receiptKey, excludeOperationId = null) {
+  if (!receiptKey) return null;
+
+  return state.operations.find(operation =>
+    operation.receiptKey === receiptKey &&
+    operation.id !== excludeOperationId
+  ) || null;
+}
 
 function setQrStatus(message) {
   document.getElementById('qrStatus').textContent = message;
@@ -1460,20 +1506,24 @@ async function stopQrScanner() {
   document.getElementById('stopScanButton').style.display = 'none';
   scannerStarting = false;
 }
-
 async function scanReceipt() {
   if (scannerStarting || scanner) return;
 
   if (typeof window.Html5Qrcode === 'undefined') {
-    setQrStatus('QR-библиотека не найдена. Проверьте www/libs/html5-qrcode.min.js.');
+    setQrStatus(
+      'QR-библиотека не загрузилась из интернета. Проверьте подключение к сети.'
+    );
     return;
   }
 
   const box = document.getElementById('qrBox');
   box.style.display = 'block';
   document.getElementById('stopScanButton').style.display = 'block';
+
   scannerStarting = true;
   setQrStatus('Запрашиваем доступ к камере…');
+
+  let codeHandled = false;
 
   try {
     scanner = new Html5Qrcode('qrBox');
@@ -1483,43 +1533,70 @@ async function scanReceipt() {
       {
         fps: 10,
         qrbox: (width, height) => {
-          const side = Math.max(140, Math.floor(Math.min(width, height) * 0.72));
+          const side = Math.max(
+            140,
+            Math.floor(Math.min(width, height) * 0.72)
+          );
           return { width: side, height: side };
         },
         aspectRatio: 1
       },
       async decodedText => {
-        setQrStatus('QR-код считан. Проверяю дату и сумму…');
+        if (codeHandled) return;
+        codeHandled = true;
+
         await stopQrScanner();
 
-        try {
-          const query = decodedText.includes('?')
-            ? decodedText.split('?')[1].split('#')[0]
-            : decodedText;
+        const receiptKey = getReceiptKey(decodedText);
 
-          const params = new URLSearchParams(query);
-          const rawDate = params.get('t') || '';
-          const dateMatch = rawDate.match(/^(\d{4})(\d{2})(\d{2})/);
-          const amount = Number((params.get('s') || '').replace(',', '.'));
-
-          if (dateMatch) {
-            document.getElementById('opDate').value =
-              dateMatch[1] + '-' + dateMatch[2] + '-' + dateMatch[3];
-          }
-
-          if (Number.isFinite(amount) && amount > 0) {
-            document.getElementById('opAmount').value = amount.toFixed(2);
-          }
-
+        if (!receiptKey) {
+          pendingReceiptKey = null;
           setQrStatus(
-            dateMatch || (Number.isFinite(amount) && amount > 0)
-              ? 'QR считан. Проверьте дату и сумму перед сохранением.'
-              : 'QR считан, но дата и сумма не распознаны. Введите их вручную.'
+            'QR-код считан, но в нём нет фискальных реквизитов для проверки повтора. Чек не добавлен.'
           );
-        } catch (error) {
-          console.warn('Не удалось разобрать QR:', error);
-          setQrStatus('QR считан. Проверьте поля и введите сумму вручную.');
+          return;
         }
+
+        const duplicate = findDuplicateReceipt(
+          receiptKey,
+          editingOperationId
+        );
+
+        if (duplicate) {
+          pendingReceiptKey = null;
+          setQrStatus(
+            'Этот чек уже добавлен в операции. Повторно добавить его нельзя.'
+          );
+          return;
+        }
+
+        let query = decodedText;
+
+        if (query.includes('?')) {
+          query = query.slice(query.indexOf('?') + 1).split('#')[0];
+        }
+
+        const params = new URLSearchParams(query);
+        const rawDate = params.get('t') || '';
+        const dateMatch = rawDate.match(/^(\d{4})(\d{2})(\d{2})/);
+        const amount = Number((params.get('s') || '').replace(',', '.'));
+
+        pendingReceiptKey = receiptKey;
+
+        if (dateMatch) {
+          document.getElementById('opDate').value =
+            `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}`;
+        }
+
+        if (Number.isFinite(amount) && amount > 0) {
+          document.getElementById('opAmount').value = amount.toFixed(2);
+        }
+
+        setQrStatus(
+          dateMatch || (Number.isFinite(amount) && amount > 0)
+            ? 'Чек считан и проверен на повтор. Проверьте данные перед сохранением.'
+            : 'Чек считан и проверен на повтор, но дату и сумму нужно ввести вручную.'
+        );
       },
       () => {
         // Ошибки отдельных кадров видео во время поиска QR не показываем.
@@ -1530,13 +1607,15 @@ async function scanReceipt() {
   } catch (error) {
     console.error('Ошибка запуска QR-сканера:', error);
     await stopQrScanner();
-    setQrStatus('Не удалось запустить камеру: ' + (error?.message || String(error)));
+    setQrStatus(
+      'Не удалось запустить камеру: ' + (error?.message || String(error))
+    );
   } finally {
     scannerStarting = false;
   }
 }
 
-function operationLabel(operation) {
+  function operationLabel(operation) {
   if (operation.category) return operation.category;
   if (operation.type === 'credit') return 'Платёж по кредиту';
   if (operation.type === 'extra') return 'Досрочное погашение';
