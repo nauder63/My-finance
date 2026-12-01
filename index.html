@@ -10,6 +10,14 @@
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <style>
+    @font-face {
+      font-family: "Nunito";
+      src: url("./Nunito.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: swap;
+    }
+
     :root {
       --bg: #f2f2f7;
       --card: #fff;
@@ -24,7 +32,7 @@
 
     * {
       box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
     body {
@@ -397,6 +405,33 @@
       </button>
     </div>
 
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label for="opsMonth">Месяц</label>
+          <select id="opsMonth">
+            <option value="01">Январь</option>
+            <option value="02">Февраль</option>
+            <option value="03">Март</option>
+            <option value="04">Апрель</option>
+            <option value="05">Май</option>
+            <option value="06">Июнь</option>
+            <option value="07">Июль</option>
+            <option value="08">Август</option>
+            <option value="09">Сентябрь</option>
+            <option value="10">Октябрь</option>
+            <option value="11">Ноябрь</option>
+            <option value="12">Декабрь</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="opsYear">Год</label>
+          <select id="opsYear"></select>
+        </div>
+      </div>
+    </div>
+
     <button class="btn" id="addOperationButton" onclick="addOperationFromCurrentTab()">
       ＋ Добавить доход
     </button>
@@ -480,8 +515,7 @@
 
     <div id="categoryForm" style="display:none; margin-top:12px">
       <label for="newCategoryName">Название категории</label>
-      <input id="newCategoryName" type="text" maxlength="60"
-             placeholder="Например, Зарплата">
+      <input id="newCategoryName" type="text" maxlength="60" placeholder="Например, Зарплата">
 
       <button class="btn green" onclick="saveNewCategory()">Сохранить</button>
       <button class="btn orange" onclick="cancelCategoryForm()">Отмена</button>
@@ -966,9 +1000,6 @@ function setOperationView(view) {
   document.getElementById('addOperationButton').textContent =
     view === 'income' ? '＋ Добавить доход' : '＋ Добавить расход';
 
-  document.getElementById('operationListTitle').textContent =
-    view === 'income' ? 'Доходы' : 'Расходы';
-
   renderOperations();
 }
 
@@ -1111,7 +1142,6 @@ async function saveNewCategory() {
   }
 }
 
-/* Новая функция: переименование категории и связанных с ней операций. */
 function editCategory(type, index) {
   if (!['income', 'expense', 'kids'].includes(type)) {
     alert('Не удалось определить тип категории.');
@@ -1706,12 +1736,56 @@ function editOperation(id) {
 }
 
 function renderOperations() {
+  const monthSelect = document.getElementById('opsMonth');
+  const yearSelect = document.getElementById('opsYear');
+
+  if (!monthSelect || !yearSelect) return;
+
+  const currentYear = Number(localDate().slice(0, 4));
+  const previousYear = Number(yearSelect.value) || currentYear;
+  const years = new Set();
+
+  for (let year = currentYear - 10; year <= currentYear + 5; year++) {
+    years.add(year);
+  }
+
+  state.operations.forEach(operation => {
+    const match = String(operation.date || '').match(/^(\d{4})-/);
+    if (match) years.add(Number(match[1]));
+  });
+
+  yearSelect.innerHTML = [...years]
+    .sort((a, b) => b - a)
+    .map(year => `<option value="${year}">${year}</option>`)
+    .join('');
+
+  yearSelect.value = String(years.has(previousYear) ? previousYear : currentYear);
+
+  if (!monthSelect.value) {
+    monthSelect.value = localDate().slice(5, 7);
+  }
+
+  const selectedMonth = monthSelect.value;
+  const selectedYear = yearSelect.value;
+  const selectedPeriod = `${selectedYear}-${selectedMonth}`;
+
   const visibleOperations = state.operations
-    .filter(operation => operationView === 'income'
-      ? operation.type === 'income'
-      : operation.type !== 'income')
+    .filter(operation => {
+      const matchesPeriod = String(operation.date || '').startsWith(selectedPeriod);
+      const matchesType = operationView === 'income'
+        ? operation.type === 'income'
+        : operation.type !== 'income';
+
+      return matchesPeriod && matchesType;
+    })
     .slice()
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  const monthName =
+    monthSelect.options[monthSelect.selectedIndex]?.text || '';
+
+  document.getElementById('operationListTitle').textContent =
+    `${operationView === 'income' ? 'Доходы' : 'Расходы'} — ${monthName} ${selectedYear}`;
 
   document.getElementById('operations').innerHTML = visibleOperations.length
     ? visibleOperations.map(operation => `
@@ -1727,7 +1801,7 @@ function renderOperations() {
           <b>${money(operation.amount)}</b>
         </div>
       `).join('')
-    : '<div class="muted">Записей пока нет.</div>';
+    : `<div class="muted">За ${monthName.toLowerCase()} ${selectedYear} операций нет.</div>`;
 }
 
 function renderMonthlyStats() {
@@ -2092,10 +2166,16 @@ document.getElementById('categoryType').addEventListener('change', render);
 document.getElementById('opType').addEventListener('change', updateOperationForm);
 document.getElementById('opCategory').addEventListener('change', updateOperationForm);
 document.getElementById('statsMonths').addEventListener('change', renderMonthlyStats);
+document.getElementById('opsMonth').addEventListener('change', renderOperations);
+document.getElementById('opsYear').addEventListener('change', renderOperations);
 
 async function initializeApp() {
   state = await loadState();
-  document.getElementById('opDate').value = localDate();
+
+  const today = localDate();
+  document.getElementById('opDate').value = today;
+  document.getElementById('opsMonth').value = today.slice(5, 7);
+
   render();
   setOperationView('income');
 }
