@@ -4,45 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#f2f2f7">
-  <title>Учет финансов</title>
+  <title>Сам себе экономист</title>
+
   <link rel="apple-touch-icon" sizes="180x180" href="./wing.png">
-  <!-- QR-библиотека: www/libs/html5-qrcode.min.js -->
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <style>
-    .avalanche-box {
-  margin-bottom: 12px;
-  padding: 14px;
-  border: 1px solid #ffd60a;
-  border-radius: 14px;
-  background: #fffbea;
-}
-
-.avalanche-badge {
-  display: inline-block;
-  margin: 6px 0;
-  padding: 5px 8px;
-  border-radius: 8px;
-  background: #fff0a6;
-  color: #6b4e00;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.avalanche-first {
-  border: 2px solid #ff9500;
-  background: #fff8ec;
-}
-
-.avalanche-result-row {
-  padding: 8px 0;
-  border-bottom: 1px solid #eadfbd;
-}
-
-.avalanche-result-row:last-child {
-  border-bottom: 0;
-}
-:root {
+    :root {
       --bg: #f2f2f7;
       --card: #fff;
       --text: #1c1c1e;
@@ -301,6 +269,84 @@
       object-fit: cover;
     }
 
+    .avalanche-box {
+      margin-bottom: 12px;
+      padding: 14px;
+      border: 1px solid #ffd60a;
+      border-radius: 14px;
+      background: #fffbea;
+    }
+
+    .avalanche-badge {
+      display: inline-block;
+      margin: 6px 0;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: #fff0a6;
+      color: #6b4e00;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .avalanche-first {
+      border: 2px solid #ff9500;
+      background: #fff8ec;
+    }
+
+    .avalanche-result-row {
+      padding: 8px 0;
+      border-bottom: 1px solid #eadfbd;
+    }
+
+    .avalanche-result-row:last-child { border-bottom: 0; }
+
+    .month-comparison {
+      margin: 12px 0;
+      padding: 12px;
+      border-radius: 10px;
+      background: #f2f2f7;
+      line-height: 1.5;
+    }
+
+    .month-comparison.up { color: #b42318; }
+    .month-comparison.down { color: #187a36; }
+    .month-comparison.same { color: var(--muted); }
+
+    .month-stat-row {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .month-stat-row:last-child { border-bottom: 0; }
+
+    .month-stat-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .month-stat-details {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .month-bar-track {
+      height: 8px;
+      margin-top: 7px;
+      overflow: hidden;
+      border-radius: 5px;
+      background: var(--border);
+    }
+
+    .month-bar {
+      height: 100%;
+      border-radius: 5px;
+      background: var(--red);
+    }
+
     @media (max-width: 360px) {
       main { padding: 9px; }
       .bottom-nav { padding-right: 1px; padding-left: 1px; }
@@ -370,28 +416,27 @@
   </section>
 
   <section id="tab-credits" class="tab">
-   <div class="avalanche-box">
-  <div class="title">Погашение кредитов — метод «лавина»</div>
+    <div class="avalanche-box">
+      <div class="title">Погашение кредитов — метод «лавина»</div>
+      <div class="muted">
+        Укажите, сколько рублей в месяц вы можете платить дополнительно
+        сверх обязательных платежей по всем кредитам.
+      </div>
 
-  <div class="muted">
-    Укажите, сколько рублей в месяц вы можете платить дополнительно
-    сверх обязательных платежей по всем кредитам.
-  </div>
+      <label for="avalancheExtra">Дополнительно в месяц, ₽</label>
+      <input
+        type="number"
+        id="avalancheExtra"
+        min="0"
+        step="0.01"
+        value="0"
+        oninput="render()"
+        onchange="saveAvalancheBudget()"
+      >
 
-  <label for="avalancheExtra">Дополнительно в месяц, ₽</label>
-  <input
-    type="number"
-    id="avalancheExtra"
-    min="0"
-    step="0.01"
-    value="0"
-    oninput="render()"
-    onchange="saveAvalancheBudget()"
-  >
+      <div id="avalancheResult" style="margin-top:10px"></div>
+    </div>
 
-  <div id="avalancheResult" style="margin-top:10px"></div>
-</div>
- 
     <button class="btn" onclick="openCredit()">＋ Добавить кредит</button>
     <div class="card" style="margin-top:12px">
       <div class="title">Кредиты</div>
@@ -401,7 +446,19 @@
 
   <section id="tab-summary" class="tab">
     <div class="card">
-      <div class="title">Итоги за месяц</div>
+      <div class="title">Сравнение расходов по месяцам</div>
+
+      <label for="statsMonths">Период</label>
+      <select id="statsMonths">
+        <option value="6">Последние 6 месяцев</option>
+        <option value="12">Последние 12 месяцев</option>
+      </select>
+
+      <div id="monthlyStats"></div>
+    </div>
+
+    <div class="card">
+      <div class="title">Итоги по категориям за текущий месяц</div>
       <div id="summary"></div>
     </div>
   </section>
@@ -418,16 +475,17 @@
       </select>
 
       <div id="categories" style="margin-top:8px"></div>
-     <button class="btn" onclick="showCategoryForm()">＋ Добавить категорию</button>
+      <button class="btn" onclick="showCategoryForm()">＋ Добавить категорию</button>
     </div>
-<div id="categoryForm" style="display:none; margin-top:12px">
-  <label for="newCategoryName">Название категории</label>
-  <input id="newCategoryName" type="text" maxlength="60"
-         placeholder="Например, Зарплата">
 
-  <button class="btn green" onclick="saveNewCategory()">Сохранить</button>
-  <button class="btn orange" onclick="cancelCategoryForm()">Отмена</button>
-</div>
+    <div id="categoryForm" style="display:none; margin-top:12px">
+      <label for="newCategoryName">Название категории</label>
+      <input id="newCategoryName" type="text" maxlength="60"
+             placeholder="Например, Зарплата">
+
+      <button class="btn green" onclick="saveNewCategory()">Сохранить</button>
+      <button class="btn orange" onclick="cancelCategoryForm()">Отмена</button>
+    </div>
 
     <div class="card">
       <div class="title">Резервная копия</div>
@@ -566,6 +624,7 @@ let editingCreditId = null;
 let scanner = null;
 let scannerStarting = false;
 let pendingReceiptKey = null;
+let avalanchePlan = null;
 
 function emptyState() {
   return {
@@ -613,9 +672,6 @@ async function loadState() {
 async function persistState(value) {
   const text = JSON.stringify(value);
 
-  // Записи выполняются последовательно.
-  // В Electron данные попадают в finance-data.json,
-  // а в браузере и Android остаются в localStorage.
   saveQueue = saveQueue
     .catch(() => {})
     .then(async () => {
@@ -660,9 +716,6 @@ function money(value) {
   }) + ' ₽';
 }
 
-/* Преобразует дату YYYY-MM-DD в формат «1 января 2025». */
-let avalanchePlan = null;
-
 function getCurrentCreditBalances() {
   return state.credits.map(credit => {
     const principalPaid = state.operations
@@ -699,8 +752,6 @@ function buildAvalanchePlan(extraAmount) {
     };
   }
 
-  // Приоритет: выше ставка — раньше погашение.
-  // При одинаковых ставках раньше идёт меньший остаток.
   const priority = debts
     .slice()
     .sort((a, b) =>
@@ -716,11 +767,8 @@ function buildAvalanchePlan(extraAmount) {
   let totalInterestCents = 0;
   let completedMonths = 0;
   let stalled = false;
-
   const payoffMonthById = new Map();
 
-  // Ограничение защищает от бесконечного расчёта при нулевых
-  // или недостаточных ежемесячных платежах.
   for (let month = 1; month <= 1200; month++) {
     const balanceAtStart = debts.reduce(
       (sum, debt) => sum + debt.balanceCents,
@@ -729,7 +777,6 @@ function buildAvalanchePlan(extraAmount) {
 
     if (balanceAtStart <= 0) break;
 
-    // Сначала начисляем месячные проценты.
     for (const debt of debts) {
       if (debt.balanceCents <= 0) continue;
 
@@ -738,13 +785,9 @@ function buildAvalanchePlan(extraAmount) {
       );
 
       debt.balanceCents += interestCents;
-      debt.interestPaidCents =
-        (debt.interestPaidCents || 0) + interestCents;
       totalInterestCents += interestCents;
     }
 
-    // Дополнительный бюджет плюс обязательные платежи,
-    // освободившиеся после закрытия кредитов.
     let extraPool = extraCents;
 
     for (const debt of debts) {
@@ -753,19 +796,11 @@ function buildAvalanchePlan(extraAmount) {
       }
     }
 
-    // Вносим обязательный платёж по каждому активному кредиту.
     for (const debt of debts) {
       if (debt.balanceCents <= 0) continue;
 
-      const payment = Math.min(
-        debt.balanceCents,
-        debt.minPaymentCents
-      );
-
+      const payment = Math.min(debt.balanceCents, debt.minPaymentCents);
       debt.balanceCents -= payment;
-
-      // Неиспользованная часть обязательного платежа
-      // тоже направляется на следующий кредит по ставке.
       extraPool += debt.minPaymentCents - payment;
 
       if (debt.balanceCents <= 0 && !payoffMonthById.has(debt.id)) {
@@ -774,7 +809,6 @@ function buildAvalanchePlan(extraAmount) {
       }
     }
 
-    // Затем направляем свободную сумму в порядке «лавины».
     for (const debt of priority) {
       if (extraPool <= 0) break;
       if (debt.balanceCents <= 0) continue;
@@ -796,8 +830,6 @@ function buildAvalanchePlan(extraAmount) {
 
     completedMonths = month;
 
-    // Если после платежей общий долг не уменьшился,
-    // заданных платежей недостаточно для расчётного погашения.
     if (balanceAtEnd >= balanceAtStart && balanceAtEnd > 0) {
       stalled = true;
       break;
@@ -826,13 +858,11 @@ function renderAvalanchePanel() {
 
   if (!input || !output) return;
 
-  // Во время ввода не перезаписываем значение поля.
   if (document.activeElement !== input) {
     input.value = String(Number(state.avalancheExtra) || 0);
   }
 
-  const extra = Math.max(0, Number(input.value) || 0);
-  avalanchePlan = buildAvalanchePlan(extra);
+  avalanchePlan = buildAvalanchePlan(Math.max(0, Number(input.value) || 0));
 
   if (avalanchePlan.status === 'empty') {
     output.innerHTML =
@@ -891,8 +921,7 @@ async function saveAvalancheBudget() {
   const input = document.getElementById('avalancheExtra');
   if (!input) return;
 
-  const value = Math.max(0, Number(input.value) || 0);
-  state.avalancheExtra = value;
+  state.avalancheExtra = Math.max(0, Number(input.value) || 0);
 
   try {
     await persistState(state);
@@ -906,12 +935,7 @@ function formatDate(value) {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return value || '';
 
-  const date = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3])
-  );
-
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   const parts = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
     month: 'long',
@@ -919,7 +943,6 @@ function formatDate(value) {
   }).formatToParts(date);
 
   const getPart = type => parts.find(part => part.type === type)?.value || '';
-
   return `${getPart('day')} ${getPart('month')} ${getPart('year')}`;
 }
 
@@ -955,9 +978,10 @@ function addOperationFromCurrentTab() {
 
 async function closeModal(id) {
   if (id === 'opModal') {
-  await stopQrScanner();
-  pendingReceiptKey = null;
-}
+    await stopQrScanner();
+    pendingReceiptKey = null;
+  }
+
   if (id === 'creditModal') editingCreditId = null;
   document.getElementById(id).classList.remove('open');
 }
@@ -1087,6 +1111,50 @@ async function saveNewCategory() {
   }
 }
 
+/* Новая функция: переименование категории и связанных с ней операций. */
+function editCategory(type, index) {
+  if (!['income', 'expense', 'kids'].includes(type)) {
+    alert('Не удалось определить тип категории.');
+    return;
+  }
+
+  const list = state.categories[type];
+  const oldName = list?.[index];
+
+  if (oldName === undefined) return;
+
+  const input = prompt('Новое название категории:', oldName);
+  if (input === null) return;
+
+  const newName = input.trim();
+
+  if (!newName) {
+    alert('Название категории не может быть пустым.');
+    return;
+  }
+
+  if (list.some((name, itemIndex) =>
+    itemIndex !== index && name.toLowerCase() === newName.toLowerCase()
+  )) {
+    alert('Категория с таким названием уже есть в этом списке.');
+    return;
+  }
+
+  if (newName === oldName) return;
+
+  list[index] = newName;
+
+  state.operations.forEach(operation => {
+    if (
+      operation.category === oldName &&
+      operation.categoryType === type
+    ) {
+      operation.category = newName;
+    }
+  });
+
+  saveState();
+}
 
 function deleteCategory(type, index) {
   const name = state.categories[type][index];
@@ -1169,7 +1237,7 @@ function openOperation(type = 'expense', id = null) {
   document.getElementById('opPrincipal').value = operation?.principal || '';
   document.getElementById('opInterest').value = operation?.interest || '';
   document.getElementById('opNote').value = operation?.note || '';
-  document.getElementById('qrStatus').textContent = '';
+  setQrStatus('');
 
   updateOperationForm();
 
@@ -1194,6 +1262,7 @@ function saveOperation() {
   const type = document.getElementById('opType').value;
   const date = document.getElementById('opDate').value;
   const existingOperation = state.operations.find(item => item.id === editingOperationId);
+
   if (!date) {
     alert('Укажите дату операции.');
     return;
@@ -1205,10 +1274,10 @@ function saveOperation() {
     date,
     note: document.getElementById('opNote').value.trim()
   };
+
   const receiptKey = pendingReceiptKey || existingOperation?.receiptKey;
-  if (receiptKey) {
-    operation.receiptKey = receiptKey;
-  }
+  if (receiptKey) operation.receiptKey = receiptKey;
+
   if (type === 'credit' || type === 'extra') {
     operation.creditId = document.getElementById('opCredit').value;
     operation.principal = Number(document.getElementById('opPrincipal').value) || 0;
@@ -1225,16 +1294,6 @@ function saveOperation() {
       return;
     }
   } else {
-    const duplicate = findDuplicateReceipt(
-  operation.receiptKey,
-  operation.id
-);
-
-if (duplicate) {
-  setQrStatus('Этот чек уже добавлен в операции. Повторно сохранить его нельзя.',  'error');
-return;
-}
-
     const selected = document.getElementById('opCategory').value;
     const separator = selected.indexOf('::');
 
@@ -1266,15 +1325,17 @@ return;
       }
     }
   }
-  const duplicate = findDuplicateReceipt(
-  operation.receiptKey,
-  operation.id
-);
 
-if (duplicate) {
-  alert('Этот чек уже добавлен в операции. Повторно сохранить его нельзя.');
-  return;
-}
+  const duplicate = findDuplicateReceipt(operation.receiptKey, operation.id);
+
+  if (duplicate) {
+    setQrStatus(
+      'Этот чек уже добавлен в операции. Повторно сохранить его нельзя.',
+      'error'
+    );
+    return;
+  }
+
   const index = state.operations.findIndex(item => item.id === editingOperationId);
 
   if (index >= 0) state.operations[index] = operation;
@@ -1286,7 +1347,6 @@ if (duplicate) {
 
 function deleteOperation(id) {
   if (!confirm('Удалить операцию?')) return;
-
   state.operations = state.operations.filter(operation => operation.id !== id);
   saveState();
 }
@@ -1348,8 +1408,7 @@ function openCredit(id = null) {
   document.getElementById('creditAmount').value = credit?.amount ?? '';
   document.getElementById('creditRate').value = credit?.rate ?? '';
   document.getElementById('creditTerm').value = credit?.term ?? '';
-  document.getElementById('creditFirstDate').value =
-    credit?.firstDate || localDate();
+  document.getElementById('creditFirstDate').value = credit?.firstDate || localDate();
 
   document.getElementById('creditModal').classList.add('open');
 }
@@ -1459,6 +1518,7 @@ function showCredit(id) {
   document.getElementById('detailsBody').innerHTML = html;
   document.getElementById('detailsModal').classList.add('open');
 }
+
 function getReceiptKey(decodedText) {
   const raw = String(decodedText || '').trim();
   if (!raw) return null;
@@ -1466,12 +1526,9 @@ function getReceiptKey(decodedText) {
   let query = raw;
 
   try {
-    // Работает и для URL с параметрами, и для обычной строки QR.
     const url = new URL(raw);
     if (url.search) query = url.search.slice(1);
-  } catch (_) {
-    // Например, QR содержит строку вида t=...&s=...&fn=...
-  }
+  } catch (_) {}
 
   query = query.split('#')[0].replace(/^[?&]/, '');
   const params = new URLSearchParams(query);
@@ -1487,22 +1544,11 @@ function getReceiptKey(decodedText) {
   const documentNumber = getParam('i');
   const fiscalSign = getParam('fp');
 
-  // Основной ключ: фискальный накопитель + номер документа + фискальный признак.
   if (fiscalDrive && documentNumber && fiscalSign) {
     return `fiscal:${fiscalDrive}:${documentNumber}:${fiscalSign}`;
   }
 
-  // Запасной ключ, если параметры QR не удалось разобрать.
   return `qr:${raw.replace(/\s+/g, '').toLowerCase()}`;
-}
-
-function findDuplicateReceipt(receiptKey, excludeOperationId = null) {
-  if (!receiptKey) return null;
-
-  return state.operations.find(operation =>
-    operation.receiptKey === receiptKey &&
-    operation.id !== excludeOperationId
-  ) || null;
 }
 
 function findDuplicateReceipt(receiptKey, excludeOperationId = null) {
@@ -1520,7 +1566,6 @@ function setQrStatus(message, type = 'info') {
   status.style.color = type === 'error' ? '#d70015' : '';
   status.style.fontWeight = type === 'error' ? '700' : '';
 }
-
 
 async function stopQrScanner() {
   const box = document.getElementById('qrBox');
@@ -1544,13 +1589,12 @@ async function stopQrScanner() {
   document.getElementById('stopScanButton').style.display = 'none';
   scannerStarting = false;
 }
+
 async function scanReceipt() {
   if (scannerStarting || scanner) return;
 
   if (typeof window.Html5Qrcode === 'undefined') {
-    setQrStatus(
-      'QR-библиотека не загрузилась из интернета. Проверьте подключение к сети.'
-    );
+    setQrStatus('QR-библиотека не загрузилась из интернета. Проверьте подключение к сети.');
     return;
   }
 
@@ -1571,10 +1615,7 @@ async function scanReceipt() {
       {
         fps: 10,
         qrbox: (width, height) => {
-          const side = Math.max(
-            140,
-            Math.floor(Math.min(width, height) * 0.72)
-          );
+          const side = Math.max(140, Math.floor(Math.min(width, height) * 0.72));
           return { width: side, height: side };
         },
         aspectRatio: 1
@@ -1589,24 +1630,20 @@ async function scanReceipt() {
 
         if (!receiptKey) {
           pendingReceiptKey = null;
-          setQrStatus('Не удалось получить ключ из QR-кода. Чек не добавлен.');
+          setQrStatus('Не удалось получить ключ из QR-кода. Чек не добавлен.', 'error');
           return;
         }
 
-        // Не даём считать тот же чек повторно в ещё не сохранённой операции.
         if (pendingReceiptKey === receiptKey) {
-          setQrStatus('Этот QR-код уже считан в текущей операции.');
+          setQrStatus('Этот QR-код уже считан в текущей операции.', 'error');
           return;
         }
 
-        const duplicate = findDuplicateReceipt(
-          receiptKey,
-          editingOperationId
-        );
+        const duplicate = findDuplicateReceipt(receiptKey, editingOperationId);
 
         if (duplicate) {
           pendingReceiptKey = null;
-          setQrStatus('Этот чек уже добавлен в операции. Повторно добавить его нельзя.',  'error');
+          setQrStatus('Этот чек уже добавлен в операции. Повторно добавить его нельзя.', 'error');
           return;
         }
 
@@ -1616,9 +1653,7 @@ async function scanReceipt() {
           const url = new URL(query);
           if (url.search) query = url.search.slice(1);
         } catch (_) {
-          if (query.includes('?')) {
-            query = query.slice(query.indexOf('?') + 1);
-          }
+          if (query.includes('?')) query = query.slice(query.indexOf('?') + 1);
         }
 
         query = query.split('#')[0].replace(/^[?&]/, '');
@@ -1645,26 +1680,20 @@ async function scanReceipt() {
             : 'Чек считан и проверен на повтор, но дату и сумму нужно ввести вручную.'
         );
       },
-      () => {
-        // Ошибки отдельных кадров во время поиска QR не показываем.
-      }
+      () => {}
     );
 
     setQrStatus('Камера включена. Наведите её на QR-код.');
   } catch (error) {
     console.error('Ошибка запуска QR-сканера:', error);
     await stopQrScanner();
-    setQrStatus(
-      'Не удалось запустить камеру: ' + (error?.message || String(error))
-    );
+    setQrStatus('Не удалось запустить камеру: ' + (error?.message || String(error)), 'error');
   } finally {
     scannerStarting = false;
   }
 }
 
-
-
-  function operationLabel(operation) {
+function operationLabel(operation) {
   if (operation.category) return operation.category;
   if (operation.type === 'credit') return 'Платёж по кредиту';
   if (operation.type === 'extra') return 'Досрочное погашение';
@@ -1701,7 +1730,116 @@ function renderOperations() {
     : '<div class="muted">Записей пока нет.</div>';
 }
 
-function render() {renderAvalanchePanel();
+function renderMonthlyStats() {
+  const output = document.getElementById('monthlyStats');
+  const periodSelect = document.getElementById('statsMonths');
+  if (!output || !periodSelect) return;
+
+  const monthsCount = Number(periodSelect.value) === 12 ? 12 : 6;
+  const [currentYear, currentMonth] = localDate()
+    .slice(0, 7)
+    .split('-')
+    .map(Number);
+
+  const rows = [];
+
+  for (let offset = 0; offset < monthsCount; offset++) {
+    const date = new Date(currentYear, currentMonth - 1 - offset, 1);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const key = `${year}-${month}`;
+
+    const monthOperations = state.operations.filter(operation =>
+      operation.date && operation.date.startsWith(key)
+    );
+
+    const income = monthOperations
+      .filter(operation => operation.type === 'income')
+      .reduce((sum, operation) => sum + (Number(operation.amount) || 0), 0);
+
+    const expenses = monthOperations
+      .filter(operation => operation.type !== 'income')
+      .reduce((sum, operation) => sum + (Number(operation.amount) || 0), 0);
+
+    rows.push({
+      label: new Intl.DateTimeFormat('ru-RU', {
+        month: 'long',
+        year: 'numeric'
+      }).format(date),
+      income,
+      expenses,
+      balance: income - expenses
+    });
+  }
+
+  const current = rows[0];
+  const previous = rows[1];
+  let comparisonHtml = '';
+
+  if (previous) {
+    const difference = current.expenses - previous.expenses;
+
+    if (previous.expenses === 0 && current.expenses === 0) {
+      comparisonHtml = '<div class="month-comparison same">В текущем и прошлом месяце расходов не было.</div>';
+    } else if (previous.expenses === 0) {
+      comparisonHtml = `
+        <div class="month-comparison up">
+          В прошлом месяце расходов не было, в текущем:
+          <b>${money(current.expenses)}</b>. Процентное сравнение невозможно.
+        </div>
+      `;
+    } else if (difference > 0) {
+      const percent = Math.round(difference / previous.expenses * 100);
+      comparisonHtml = `
+        <div class="month-comparison up">
+          Расходы выросли на <b>${money(difference)}</b>
+          (${percent}%) по сравнению с прошлым месяцем.
+        </div>
+      `;
+    } else if (difference < 0) {
+      const percent = Math.round(Math.abs(difference) / previous.expenses * 100);
+      comparisonHtml = `
+        <div class="month-comparison down">
+          Расходы снизились на <b>${money(Math.abs(difference))}</b>
+          (${percent}%) по сравнению с прошлым месяцем.
+        </div>
+      `;
+    } else {
+      comparisonHtml = '<div class="month-comparison same">Расходы не изменились по сравнению с прошлым месяцем.</div>';
+    }
+  }
+
+  const maxExpenses = Math.max(...rows.map(row => row.expenses), 0);
+
+  const rowsHtml = rows.map(row => {
+    const barWidth = maxExpenses > 0
+      ? Math.round(row.expenses / maxExpenses * 100)
+      : 0;
+
+    return `
+      <div class="month-stat-row">
+        <div class="month-stat-heading">
+          <span>${esc(row.label)}</span>
+          <span>${money(row.expenses)}</span>
+        </div>
+        <div class="month-stat-details">
+          Доходы: ${money(row.income)}<br>
+          Баланс: ${money(row.balance)}
+        </div>
+        <div class="month-bar-track" aria-label="Расходы за месяц">
+          <div class="month-bar" style="width:${barWidth}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  output.innerHTML = comparisonHtml + rowsHtml;
+}
+
+function render() {
+  renderAvalanchePanel();
+  renderMonthlyStats();
+
   const currentMonth = localDate().slice(0, 7);
   const monthOperations = state.operations.filter(operation =>
     operation.date?.startsWith(currentMonth)
@@ -1772,25 +1910,20 @@ function render() {renderAvalanchePanel();
       `).join('')
     : '<div class="muted">Список пуст. Добавьте ребёнка кнопкой выше.</div>';
 
-    document.getElementById('credits').innerHTML = state.credits.length
+  document.getElementById('credits').innerHTML = state.credits.length
     ? state.credits.map(credit => {
         const paid = state.operations
           .filter(operation => operation.creditId === credit.id)
-          .reduce((sum, operation) =>
-            sum + (Number(operation.principal) || 0), 0);
+          .reduce((sum, operation) => sum + (Number(operation.principal) || 0), 0);
 
         const amount = Number(credit.amount) || 0;
         const remaining = Math.max(0, amount - paid);
-        const percent = amount
-          ? Math.min(100, Math.round(paid / amount * 100))
-          : 0;
+        const percent = amount ? Math.min(100, Math.round(paid / amount * 100)) : 0;
 
         const rank = avalanchePlan?.rankById.get(credit.id);
         const priorityClass = rank === 1 ? 'avalanche-first' : '';
         const badge = rank
-          ? `<div class="avalanche-badge">
-               Лавина №${rank}${rank === 1 ? ' · гасить первым' : ''}
-             </div>`
+          ? `<div class="avalanche-badge">Лавина №${rank}${rank === 1 ? ' · гасить первым' : ''}</div>`
           : '';
 
         return `
@@ -1798,28 +1931,18 @@ function render() {renderAvalanchePanel();
             <div class="row">
               <b>${esc(credit.name)}</b>
               <span class="row-actions">
-                <button class="mini orange"
-                  onclick="editCredit('${esc(credit.id)}')">Изменить</button>
-                <button class="mini red"
-                  onclick="deleteCredit('${esc(credit.id)}')">Удалить</button>
+                <button class="mini orange" onclick="editCredit('${esc(credit.id)}')">Изменить</button>
+                <button class="mini red" onclick="deleteCredit('${esc(credit.id)}')">Удалить</button>
               </span>
             </div>
-
             ${badge}
-
             <div class="muted">
               Ставка: ${Number(credit.rate) || 0}% годовых ·
               платёж: ${money(credit.regularPayment)} ·
               остаток: ${money(remaining)}
             </div>
-
-            <div class="progress">
-              <div style="width:${percent}%"></div>
-            </div>
-
-            <button class="mini" onclick="showCredit('${esc(credit.id)}')">
-              График и детали
-            </button>
+            <div class="progress"><div style="width:${percent}%"></div></div>
+            <button class="mini" onclick="showCredit('${esc(credit.id)}')">График и детали</button>
           </div>
         `;
       }).join('')
@@ -1847,8 +1970,11 @@ function render() {renderAvalanchePanel();
   document.getElementById('categories').innerHTML = categoryList.length
     ? categoryList.map((name, index) => `
         <div class="row">
-          <span>${esc(name)}</span>
-          <button class="mini red" onclick="deleteCategory('${categoryType}',${index})">Удалить</button>
+          <span class="row-main">${esc(name)}</span>
+          <span class="row-actions">
+            <button class="mini orange" onclick="editCategory('${categoryType}',${index})">Изменить</button>
+            <button class="mini red" onclick="deleteCategory('${categoryType}',${index})">Удалить</button>
+          </span>
         </div>
       `).join('')
     : '<div class="muted">Список категорий пуст.</div>';
@@ -1881,7 +2007,6 @@ function openBackupPicker() {
 function readFileAsText(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-
     reader.onload = () => resolve(String(reader.result || ''));
     reader.onerror = () => reject(new Error('Не удалось прочитать файл.'));
     reader.readAsText(file);
@@ -1931,20 +2056,17 @@ async function importBackupFile(input) {
       kids: imported.kids || [],
       credits: imported.credits || [],
       operations: imported.operations || [],
-      categories
+      categories,
+      avalancheExtra: Number(imported.avalancheExtra) || 0
     };
 
-    if (!confirm(
-      'Восстановить данные из файла? Текущие данные приложения будут заменены.'
-    )) {
+    if (!confirm('Восстановить данные из файла? Текущие данные приложения будут заменены.')) {
       return;
     }
 
     const previousState = state;
 
     try {
-      // Сначала ждём записи резервной копии в файл базы данных,
-      // затем обновляем состояние на экране.
       await persistState(restoredState);
       state = restoredState;
       render();
@@ -1962,7 +2084,6 @@ async function importBackupFile(input) {
 
 function resetData() {
   if (!confirm('Удалить все данные приложения?')) return;
-
   state = emptyState();
   saveState();
 }
@@ -1970,6 +2091,7 @@ function resetData() {
 document.getElementById('categoryType').addEventListener('change', render);
 document.getElementById('opType').addEventListener('change', updateOperationForm);
 document.getElementById('opCategory').addEventListener('change', updateOperationForm);
+document.getElementById('statsMonths').addEventListener('change', renderMonthlyStats);
 
 async function initializeApp() {
   state = await loadState();
