@@ -397,34 +397,16 @@
 
   <section id="tab-ops" class="tab">
     <div class="operation-switch">
-      <button id="incomeTabButton" class="active income" onclick="setOperationView('income')">
-        Доходы
-      </button>
-      <button id="expenseTabButton" class="expense" onclick="setOperationView('expense')">
-        Расходы
-      </button>
+      <button id="incomeTabButton" class="active income" onclick="setOperationView('income')">Доходы</button>
+      <button id="expenseTabButton" class="expense" onclick="setOperationView('expense')">Расходы</button>
     </div>
 
     <div class="card">
       <div class="grid">
         <div>
           <label for="opsMonth">Месяц</label>
-          <select id="opsMonth">
-            <option value="01">Январь</option>
-            <option value="02">Февраль</option>
-            <option value="03">Март</option>
-            <option value="04">Апрель</option>
-            <option value="05">Май</option>
-            <option value="06">Июнь</option>
-            <option value="07">Июль</option>
-            <option value="08">Август</option>
-            <option value="09">Сентябрь</option>
-            <option value="10">Октябрь</option>
-            <option value="11">Ноябрь</option>
-            <option value="12">Декабрь</option>
-          </select>
+          <select id="opsMonth"></select>
         </div>
-
         <div>
           <label for="opsYear">Год</label>
           <select id="opsYear"></select>
@@ -432,9 +414,7 @@
       </div>
     </div>
 
-    <button class="btn" id="addOperationButton" onclick="addOperationFromCurrentTab()">
-      ＋ Добавить доход
-    </button>
+    <button class="btn" id="addOperationButton" onclick="addOperationFromCurrentTab()">＋ Добавить доход</button>
 
     <div class="card" style="margin-top:12px">
       <div class="title" id="operationListTitle">Доходы</div>
@@ -453,22 +433,9 @@
   <section id="tab-credits" class="tab">
     <div class="avalanche-box">
       <div class="title">Погашение кредитов — метод «лавина»</div>
-      <div class="muted">
-        Укажите, сколько рублей в месяц вы можете платить дополнительно
-        сверх обязательных платежей по всем кредитам.
-      </div>
-
+      <div class="muted">Укажите, сколько рублей в месяц вы можете платить дополнительно сверх обязательных платежей по всем кредитам.</div>
       <label for="avalancheExtra">Дополнительно в месяц, ₽</label>
-      <input
-        type="number"
-        id="avalancheExtra"
-        min="0"
-        step="0.01"
-        value="0"
-        oninput="render()"
-        onchange="saveAvalancheBudget()"
-      >
-
+      <input type="number" id="avalancheExtra" min="0" step="0.01" value="0" oninput="render()" onchange="saveAvalancheBudget()">
       <div id="avalancheResult" style="margin-top:10px"></div>
     </div>
 
@@ -481,9 +448,19 @@
 
   <section id="tab-summary" class="tab">
     <div class="card">
-      <div class="title">Сравнение расходов по месяцам</div>
+      <div class="title">Отчёт за месяц</div>
+      <div class="grid">
+        <div>
+          <label for="summaryMonth">Месяц</label>
+          <select id="summaryMonth"></select>
+        </div>
+        <div>
+          <label for="summaryYear">Год</label>
+          <select id="summaryYear"></select>
+        </div>
+      </div>
 
-      <label for="statsMonths">Период</label>
+      <label for="statsMonths">Сравнить с предыдущими месяцами</label>
       <select id="statsMonths">
         <option value="6">Последние 6 месяцев</option>
         <option value="12">Последние 12 месяцев</option>
@@ -493,7 +470,7 @@
     </div>
 
     <div class="card">
-      <div class="title">Итоги по категориям за текущий месяц</div>
+      <div class="title" id="summaryTitle">Итоги по категориям</div>
       <div id="summary"></div>
     </div>
   </section>
@@ -501,14 +478,12 @@
   <section id="tab-categories" class="tab">
     <div class="card">
       <div class="title">Категории</div>
-
       <label for="categoryType">Тип категории</label>
       <select id="categoryType">
         <option value="income">Доходы</option>
         <option value="expense">Расходы</option>
         <option value="kids">Детские расходы</option>
       </select>
-
       <div id="categories" style="margin-top:8px"></div>
       <button class="btn" onclick="showCategoryForm()">＋ Добавить категорию</button>
     </div>
@@ -516,7 +491,6 @@
     <div id="categoryForm" style="display:none; margin-top:12px">
       <label for="newCategoryName">Название категории</label>
       <input id="newCategoryName" type="text" maxlength="60" placeholder="Например, Зарплата">
-
       <button class="btn green" onclick="saveNewCategory()">Сохранить</button>
       <button class="btn orange" onclick="cancelCategoryForm()">Отмена</button>
     </div>
@@ -532,24 +506,12 @@
 </main>
 
 <nav class="bottom-nav">
-  <button class="active" onclick="showTab('cal','Календарь',this)">
-    <span class="nav-icon">📅</span><span class="nav-label">Календарь</span>
-  </button>
-  <button onclick="showTab('ops','Операции',this)">
-    <span class="nav-icon">📝</span><span class="nav-label">Операции</span>
-  </button>
-  <button onclick="showTab('kids','Дети',this)">
-    <span class="nav-icon">👧</span><span class="nav-label">Дети</span>
-  </button>
-  <button onclick="showTab('credits','Кредиты',this)">
-    <span class="nav-icon">🏦</span><span class="nav-label">Кредиты</span>
-  </button>
-  <button onclick="showTab('summary','Итоги',this)">
-    <span class="nav-icon">📊</span><span class="nav-label">Итоги</span>
-  </button>
-  <button onclick="showTab('categories','Категории',this)">
-    <span class="nav-icon">📚</span><span class="nav-label">Категории</span>
-  </button>
+  <button class="active" onclick="showTab('cal','Календарь',this)"><span class="nav-icon">📅</span><span class="nav-label">Календарь</span></button>
+  <button onclick="showTab('ops','Операции',this)"><span class="nav-icon">📝</span><span class="nav-label">Операции</span></button>
+  <button onclick="showTab('kids','Дети',this)"><span class="nav-icon">👧</span><span class="nav-label">Дети</span></button>
+  <button onclick="showTab('credits','Кредиты',this)"><span class="nav-icon">🏦</span><span class="nav-label">Кредиты</span></button>
+  <button onclick="showTab('summary','Итоги',this)"><span class="nav-icon">📊</span><span class="nav-label">Итоги</span></button>
+  <button onclick="showTab('categories','Категории',this)"><span class="nav-icon">📚</span><span class="nav-label">Категории</span></button>
 </nav>
 
 <div class="modal" id="opModal">
@@ -562,9 +524,7 @@
     <button class="btn green" onclick="scanReceipt()">📷 Сканировать QR чека</button>
     <div id="qrStatus" class="muted" role="status" style="margin-top:8px"></div>
     <div id="qrBox"></div>
-    <button class="btn red" id="stopScanButton" onclick="stopQrScanner()" style="display:none">
-      Остановить камеру
-    </button>
+    <button class="btn red" id="stopScanButton" onclick="stopQrScanner()" style="display:none">Остановить камеру</button>
 
     <label for="opType">Тип операции</label>
     <select id="opType">
@@ -580,7 +540,6 @@
     <div id="categoryFields">
       <label for="opCategory">Категория</label>
       <select id="opCategory"></select>
-
       <div id="recipientFields" style="display:none">
         <label for="opRecipient">Ребёнок</label>
         <select id="opRecipient"></select>
@@ -590,10 +549,8 @@
     <div id="creditFields" style="display:none">
       <label for="opCredit">Кредит</label>
       <select id="opCredit"></select>
-
       <label for="opPrincipal">Погашение основного долга (₽)</label>
       <input type="number" id="opPrincipal" min="0" step="0.01">
-
       <label for="opInterest">Проценты (₽)</label>
       <input type="number" id="opInterest" min="0" step="0.01">
     </div>
@@ -605,7 +562,6 @@
 
     <label for="opNote">Комментарий</label>
     <input id="opNote">
-
     <button class="btn" onclick="saveOperation()">Сохранить операцию</button>
   </div>
 </div>
@@ -616,22 +572,16 @@
       <b id="creditModalTitle">Новый кредит</b>
       <button class="mini gray" onclick="closeModal('creditModal')">Закрыть</button>
     </div>
-
     <label for="creditName">Название</label>
     <input id="creditName" placeholder="Например, кредит наличными">
-
     <label for="creditAmount">Сумма кредита (₽)</label>
     <input type="number" id="creditAmount" min="0.01" step="0.01">
-
     <label for="creditRate">Годовая ставка (%)</label>
     <input type="number" id="creditRate" min="0" step="0.01">
-
     <label for="creditTerm">Срок (месяцев)</label>
     <input type="number" id="creditTerm" min="1" step="1">
-
     <label for="creditFirstDate">Дата первого платежа</label>
     <input type="date" id="creditFirstDate">
-
     <button class="btn" id="saveCreditButton" onclick="saveCredit()">Создать кредит и график</button>
   </div>
 </div>
@@ -650,6 +600,11 @@
 'use strict';
 
 const STORAGE_KEY = 'finance_app_v1';
+const MONTHS = [
+  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+];
+
 let state = emptyState();
 let saveQueue = Promise.resolve();
 let operationView = 'income';
@@ -676,10 +631,7 @@ async function loadState() {
       : localStorage.getItem(STORAGE_KEY);
 
     const saved = raw ? JSON.parse(raw) : null;
-
-    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
-      return emptyState();
-    }
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return emptyState();
 
     const result = Object.assign(emptyState(), saved);
     result.kids = Array.isArray(result.kids) ? result.kids : [];
@@ -691,9 +643,7 @@ async function loadState() {
     );
 
     for (const key of ['income', 'expense', 'kids']) {
-      if (!Array.isArray(result.categories[key])) {
-        result.categories[key] = [];
-      }
+      if (!Array.isArray(result.categories[key])) result.categories[key] = [];
     }
 
     return result;
@@ -706,23 +656,18 @@ async function loadState() {
 async function persistState(value) {
   const text = JSON.stringify(value);
 
-  saveQueue = saveQueue
-    .catch(() => {})
-    .then(async () => {
-      if (window.financeStore) {
-        await window.financeStore.write(text);
-      } else {
-        localStorage.setItem(STORAGE_KEY, text);
-      }
-    });
+  saveQueue = saveQueue.catch(() => {}).then(async () => {
+    if (window.financeStore) await window.financeStore.write(text);
+    else localStorage.setItem(STORAGE_KEY, text);
+  });
 
   return saveQueue;
 }
 
 function localDate() {
   const now = new Date();
-  const offset = now.getTimezoneOffset();
-  return new Date(now.getTime() - offset * 60000).toISOString().slice(0, 10);
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 10);
 }
 
 function saveState() {
@@ -730,17 +675,13 @@ function saveState() {
 
   persistState(state).catch(error => {
     console.error('Не удалось сохранить базу:', error);
-    alert('Не удалось сохранить данные. Проверьте, что папка приложения доступна для записи.');
+    alert('Не удалось сохранить данные. Проверьте доступ к папке приложения.');
   });
 }
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
 }
 
@@ -750,89 +691,107 @@ function money(value) {
   }) + ' ₽';
 }
 
+function formatDate(value) {
+  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return value || '';
+
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric', month: 'long', year: 'numeric'
+  }).format(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+}
+
+function fillMonthSelect(id) {
+  const select = document.getElementById(id);
+  if (!select) return;
+
+  select.innerHTML = MONTHS.map((month, index) =>
+    `<option value="${String(index + 1).padStart(2, '0')}">${month}</option>`
+  ).join('');
+}
+
+function fillYearSelect(id, selectedYear) {
+  const select = document.getElementById(id);
+  if (!select) return;
+
+  const currentYear = Number(localDate().slice(0, 4));
+  const years = new Set();
+
+  for (let year = currentYear - 10; year <= currentYear + 5; year++) {
+    years.add(year);
+  }
+
+  state.operations.forEach(operation => {
+    const match = String(operation.date || '').match(/^(\d{4})-/);
+    if (match) years.add(Number(match[1]));
+  });
+
+  select.innerHTML = [...years]
+    .sort((a, b) => b - a)
+    .map(year => `<option value="${year}">${year}</option>`)
+    .join('');
+
+  select.value = String(years.has(Number(selectedYear)) ? selectedYear : currentYear);
+}
+
+function getSelectedReportPeriod() {
+  const month = document.getElementById('summaryMonth').value;
+  const year = document.getElementById('summaryYear').value;
+  return `${year}-${month}`;
+}
+
 function getCurrentCreditBalances() {
   return state.credits.map(credit => {
     const principalPaid = state.operations
       .filter(operation => operation.creditId === credit.id)
       .reduce((sum, operation) => sum + (Number(operation.principal) || 0), 0);
 
-    const originalAmount = Number(credit.amount) || 0;
-    const balance = Math.max(0, originalAmount - principalPaid);
-
     return {
       id: credit.id,
       name: credit.name || 'Без названия',
       rate: Math.max(0, Number(credit.rate) || 0),
-      balanceCents: Math.round(balance * 100),
-      minPaymentCents: Math.max(
-        0,
-        Math.round((Number(credit.regularPayment) || 0) * 100)
-      )
+      balanceCents: Math.round(Math.max(0, (Number(credit.amount) || 0) - principalPaid) * 100),
+      minPaymentCents: Math.max(0, Math.round((Number(credit.regularPayment) || 0) * 100))
     };
   });
 }
 
 function buildAvalanchePlan(extraAmount) {
-  const debts = getCurrentCreditBalances()
-    .filter(debt => debt.balanceCents > 0);
+  const debts = getCurrentCreditBalances().filter(debt => debt.balanceCents > 0);
 
   if (!debts.length) {
-    return {
-      status: 'empty',
-      rows: [],
-      rankById: new Map(),
-      months: 0,
-      totalInterestCents: 0
-    };
+    return { status: 'empty', rows: [], rankById: new Map(), months: 0, totalInterestCents: 0 };
   }
 
-  const priority = debts
-    .slice()
-    .sort((a, b) =>
-      (b.rate - a.rate) || (a.balanceCents - b.balanceCents)
-    );
-
-  const rankById = new Map(
-    priority.map((debt, index) => [debt.id, index + 1])
+  const priority = debts.slice().sort((a, b) =>
+    (b.rate - a.rate) || (a.balanceCents - b.balanceCents)
   );
 
+  const rankById = new Map(priority.map((debt, index) => [debt.id, index + 1]));
   const extraCents = Math.max(0, Math.round((Number(extraAmount) || 0) * 100));
-
   let totalInterestCents = 0;
   let completedMonths = 0;
   let stalled = false;
   const payoffMonthById = new Map();
 
   for (let month = 1; month <= 1200; month++) {
-    const balanceAtStart = debts.reduce(
-      (sum, debt) => sum + debt.balanceCents,
-      0
-    );
-
+    const balanceAtStart = debts.reduce((sum, debt) => sum + debt.balanceCents, 0);
     if (balanceAtStart <= 0) break;
 
     for (const debt of debts) {
       if (debt.balanceCents <= 0) continue;
-
-      const interestCents = Math.round(
-        debt.balanceCents * debt.rate / 1200
-      );
-
-      debt.balanceCents += interestCents;
-      totalInterestCents += interestCents;
+      const interest = Math.round(debt.balanceCents * debt.rate / 1200);
+      debt.balanceCents += interest;
+      totalInterestCents += interest;
     }
 
     let extraPool = extraCents;
 
     for (const debt of debts) {
-      if (debt.balanceCents <= 0) {
-        extraPool += debt.minPaymentCents;
-      }
+      if (debt.balanceCents <= 0) extraPool += debt.minPaymentCents;
     }
 
     for (const debt of debts) {
       if (debt.balanceCents <= 0) continue;
-
       const payment = Math.min(debt.balanceCents, debt.minPaymentCents);
       debt.balanceCents -= payment;
       extraPool += debt.minPaymentCents - payment;
@@ -857,18 +816,13 @@ function buildAvalanchePlan(extraAmount) {
       }
     }
 
-    const balanceAtEnd = debts.reduce(
-      (sum, debt) => sum + debt.balanceCents,
-      0
-    );
-
+    const balanceAtEnd = debts.reduce((sum, debt) => sum + debt.balanceCents, 0);
     completedMonths = month;
 
     if (balanceAtEnd >= balanceAtStart && balanceAtEnd > 0) {
       stalled = true;
       break;
     }
-
     if (balanceAtEnd <= 0) break;
   }
 
@@ -877,8 +831,7 @@ function buildAvalanchePlan(extraAmount) {
   return {
     status: stalled ? 'stalled' : (stillOwed ? 'limit' : 'ok'),
     rows: priority.map(debt => ({
-      ...debt,
-      payoffMonth: payoffMonthById.get(debt.id) || null
+      ...debt, payoffMonth: payoffMonthById.get(debt.id) || null
     })),
     rankById,
     months: completedMonths,
@@ -889,7 +842,6 @@ function buildAvalanchePlan(extraAmount) {
 function renderAvalanchePanel() {
   const input = document.getElementById('avalancheExtra');
   const output = document.getElementById('avalancheResult');
-
   if (!input || !output) return;
 
   if (document.activeElement !== input) {
@@ -899,8 +851,7 @@ function renderAvalanchePanel() {
   avalanchePlan = buildAvalanchePlan(Math.max(0, Number(input.value) || 0));
 
   if (avalanchePlan.status === 'empty') {
-    output.innerHTML =
-      '<div class="muted">Добавьте кредит с остатком долга, чтобы увидеть расчёт.</div>';
+    output.innerHTML = '<div class="muted">Добавьте кредит с остатком долга, чтобы увидеть расчёт.</div>';
     return;
   }
 
@@ -908,82 +859,39 @@ function renderAvalanchePanel() {
 
   if (avalanchePlan.status === 'ok') {
     summary = `
-      <div class="avalanche-result-row">
-        Расчётный срок до погашения всех кредитов:
-        <b>${avalanchePlan.months} мес.</b>
-      </div>
-      <div class="avalanche-result-row">
-        Расчётные проценты за период:
-        <b>${money(avalanchePlan.totalInterestCents / 100)}</b>
-      </div>
-    `;
+      <div class="avalanche-result-row">Расчётный срок до погашения всех кредитов: <b>${avalanchePlan.months} мес.</b></div>
+      <div class="avalanche-result-row">Расчётные проценты за период: <b>${money(avalanchePlan.totalInterestCents / 100)}</b></div>`;
   } else if (avalanchePlan.status === 'stalled') {
-    summary = `
-      <div class="avalanche-result-row">
-        <b>Не удалось рассчитать погашение:</b>
-        при указанных ставках и платежах долг не уменьшается.
-        Проверьте обязательные платежи и суммы.
-      </div>
-    `;
+    summary = '<div class="avalanche-result-row"><b>Долг не уменьшается.</b> Проверьте обязательные платежи и суммы.</div>';
   } else {
-    summary = `
-      <div class="avalanche-result-row">
-        Расчёт превысил ограничение в 1200 месяцев.
-        Проверьте суммы платежей и ставки.
-      </div>
-    `;
+    summary = '<div class="avalanche-result-row">Расчёт превысил ограничение в 1200 месяцев. Проверьте суммы платежей и ставки.</div>';
   }
 
-  const rows = avalanchePlan.rows.map(debt => {
-    const payoffText = debt.payoffMonth
-      ? `Расчётное погашение: месяц ${debt.payoffMonth}`
-      : 'Погашение не рассчитано';
-
-    return `
-      <div class="avalanche-result-row">
-        <b>№${avalanchePlan.rankById.get(debt.id)} — ${esc(debt.name)}</b><br>
-        Ставка: ${debt.rate}% · Остаток: ${money(debt.balanceCents / 100)}<br>
-        <span class="muted">${payoffText}</span>
-      </div>
-    `;
-  }).join('');
+  const rows = avalanchePlan.rows.map(debt => `
+    <div class="avalanche-result-row">
+      <b>№${avalanchePlan.rankById.get(debt.id)} — ${esc(debt.name)}</b><br>
+      Ставка: ${debt.rate}% · Остаток: ${money(debt.balanceCents / 100)}<br>
+      <span class="muted">${debt.payoffMonth ? `Расчётное погашение: месяц ${debt.payoffMonth}` : 'Погашение не рассчитано'}</span>
+    </div>`).join('');
 
   output.innerHTML = summary + rows;
 }
 
 async function saveAvalancheBudget() {
   const input = document.getElementById('avalancheExtra');
-  if (!input) return;
-
   state.avalancheExtra = Math.max(0, Number(input.value) || 0);
 
   try {
     await persistState(state);
   } catch (error) {
-    console.error('Не удалось сохранить сумму дополнительного платежа:', error);
+    console.error(error);
     alert('Не удалось сохранить настройку метода «лавина».');
   }
-}
-
-function formatDate(value) {
-  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return value || '';
-
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  const parts = new Intl.DateTimeFormat('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  }).formatToParts(date);
-
-  const getPart = type => parts.find(part => part.type === type)?.value || '';
-  return `${getPart('day')} ${getPart('month')} ${getPart('year')}`;
 }
 
 function showTab(id, title, button) {
   document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.bottom-nav button').forEach(el => el.classList.remove('active'));
-
   document.getElementById('tab-' + id).classList.add('active');
   button.classList.add('active');
   document.getElementById('pageTitle').textContent = title;
@@ -991,15 +899,10 @@ function showTab(id, title, button) {
 
 function setOperationView(view) {
   operationView = view;
-
-  document.getElementById('incomeTabButton')
-    .classList.toggle('active', view === 'income');
-  document.getElementById('expenseTabButton')
-    .classList.toggle('active', view === 'expense');
-
+  document.getElementById('incomeTabButton').classList.toggle('active', view === 'income');
+  document.getElementById('expenseTabButton').classList.toggle('active', view === 'expense');
   document.getElementById('addOperationButton').textContent =
     view === 'income' ? '＋ Добавить доход' : '＋ Добавить расход';
-
   renderOperations();
 }
 
@@ -1012,18 +915,16 @@ async function closeModal(id) {
     await stopQrScanner();
     pendingReceiptKey = null;
   }
-
   if (id === 'creditModal') editingCreditId = null;
   document.getElementById(id).classList.remove('open');
 }
 
 function addChild() {
-  const input = prompt('Имя ребёнка:');
-  if (!input || !input.trim()) return;
+  const nameInput = prompt('Имя ребёнка:');
+  if (!nameInput || !nameInput.trim()) return;
 
-  const name = input.trim();
-
-  if (state.kids.some(k => k.name.toLowerCase() === name.toLowerCase())) {
+  const name = nameInput.trim();
+  if (state.kids.some(kid => kid.name.toLowerCase() === name.toLowerCase())) {
     alert('Ребёнок с таким именем уже есть.');
     return;
   }
@@ -1042,15 +943,14 @@ function addChild() {
 }
 
 function editChild(id) {
-  const child = state.kids.find(k => k.id === id);
+  const child = state.kids.find(kid => kid.id === id);
   if (!child) return;
 
-  const input = prompt('Имя ребёнка:', child.name);
-  if (!input || !input.trim()) return;
+  const nameInput = prompt('Имя ребёнка:', child.name);
+  if (!nameInput || !nameInput.trim()) return;
+  const name = nameInput.trim();
 
-  const name = input.trim();
-
-  if (state.kids.some(k => k.id !== id && k.name.toLowerCase() === name.toLowerCase())) {
+  if (state.kids.some(kid => kid.id !== id && kid.name.toLowerCase() === name.toLowerCase())) {
     alert('Ребёнок с таким именем уже есть.');
     return;
   }
@@ -1067,29 +967,22 @@ function editChild(id) {
   const oldName = child.name;
   child.name = name;
   child.plan = plan;
-
-  state.operations.forEach(op => {
-    if (op.recipient === oldName) op.recipient = name;
+  state.operations.forEach(operation => {
+    if (operation.recipient === oldName) operation.recipient = name;
   });
-
   saveState();
 }
 
 function deleteChild(id) {
-  const child = state.kids.find(k => k.id === id);
-  if (!child || !confirm('Удалить ребёнка «' + child.name + '»? Старые операции останутся.')) {
-    return;
-  }
-
-  state.kids = state.kids.filter(k => k.id !== id);
+  const child = state.kids.find(kid => kid.id === id);
+  if (!child || !confirm(`Удалить ребёнка «${child.name}»? Старые операции останутся.`)) return;
+  state.kids = state.kids.filter(kid => kid.id !== id);
   saveState();
 }
 
 function showCategoryForm() {
-  const form = document.getElementById('categoryForm');
+  document.getElementById('categoryForm').style.display = 'block';
   const input = document.getElementById('newCategoryName');
-
-  form.style.display = 'block';
   input.value = '';
   input.focus();
 }
@@ -1104,11 +997,6 @@ async function saveNewCategory() {
   const input = document.getElementById('newCategoryName');
   const name = input.value.trim();
 
-  if (!['income', 'expense', 'kids'].includes(type)) {
-    alert('Не удалось определить тип категории.');
-    return;
-  }
-
   if (!name) {
     alert('Введите название категории.');
     input.focus();
@@ -1116,12 +1004,6 @@ async function saveNewCategory() {
   }
 
   const list = state.categories[type];
-
-  if (!Array.isArray(list)) {
-    alert('Список категорий недоступен.');
-    return;
-  }
-
   if (list.some(item => item.toLowerCase() === name.toLowerCase())) {
     alert('Такая категория уже есть.');
     input.focus();
@@ -1137,59 +1019,37 @@ async function saveNewCategory() {
   } catch (error) {
     list.pop();
     render();
-    console.error('Ошибка сохранения категории:', error);
-    alert('Не удалось сохранить категорию. Проверьте доступ к файлу базы данных.');
+    alert('Не удалось сохранить категорию.');
   }
 }
 
 function editCategory(type, index) {
-  if (!['income', 'expense', 'kids'].includes(type)) {
-    alert('Не удалось определить тип категории.');
-    return;
-  }
-
   const list = state.categories[type];
   const oldName = list?.[index];
-
   if (oldName === undefined) return;
 
   const input = prompt('Новое название категории:', oldName);
   if (input === null) return;
-
   const newName = input.trim();
 
-  if (!newName) {
-    alert('Название категории не может быть пустым.');
-    return;
+  if (!newName) return alert('Название категории не может быть пустым.');
+  if (list.some((name, i) => i !== index && name.toLowerCase() === newName.toLowerCase())) {
+    return alert('Такая категория уже есть в этом списке.');
   }
-
-  if (list.some((name, itemIndex) =>
-    itemIndex !== index && name.toLowerCase() === newName.toLowerCase()
-  )) {
-    alert('Категория с таким названием уже есть в этом списке.');
-    return;
-  }
-
   if (newName === oldName) return;
 
   list[index] = newName;
-
   state.operations.forEach(operation => {
-    if (
-      operation.category === oldName &&
-      operation.categoryType === type
-    ) {
+    if (operation.category === oldName && operation.categoryType === type) {
       operation.category = newName;
     }
   });
-
   saveState();
 }
 
 function deleteCategory(type, index) {
   const name = state.categories[type][index];
-  if (name === undefined || !confirm('Удалить категорию «' + name + '»?')) return;
-
+  if (name === undefined || !confirm(`Удалить категорию «${name}»?`)) return;
   state.categories[type].splice(index, 1);
   saveState();
 }
@@ -1204,21 +1064,14 @@ function updateOperationForm() {
 
   const categorySelect = document.getElementById('opCategory');
   const oldValue = categorySelect.value;
-
   const groups = type === 'income'
     ? [['income', state.categories.income]]
     : [['expense', state.categories.expense], ['kids', state.categories.kids]];
 
   categorySelect.innerHTML = '';
-
-  groups.forEach(([group, names]) => {
-    names.forEach(name => {
-      categorySelect.add(new Option(
-        (group === 'kids' ? 'Детское: ' : '') + name,
-        group + '::' + name
-      ));
-    });
-  });
+  groups.forEach(([group, names]) => names.forEach(name => {
+    categorySelect.add(new Option((group === 'kids' ? 'Детское: ' : '') + name, group + '::' + name));
+  }));
 
   if ([...categorySelect.options].some(option => option.value === oldValue)) {
     categorySelect.value = oldValue;
@@ -1226,40 +1079,30 @@ function updateOperationForm() {
 
   const selectedGroup = categorySelect.value.split('::')[0] || '';
   const kidMode = type === 'expense' && selectedGroup === 'kids';
-
   document.getElementById('recipientFields').style.display =
     kidMode && state.kids.length ? 'block' : 'none';
 
   const recipient = document.getElementById('opRecipient');
   const oldRecipient = recipient.value;
-
   recipient.innerHTML = state.kids
-    .map(kid => `<option value="${esc(kid.name)}">${esc(kid.name)}</option>`)
-    .join('');
-
+    .map(kid => `<option value="${esc(kid.name)}">${esc(kid.name)}</option>`).join('');
   if ([...recipient.options].some(option => option.value === oldRecipient)) {
     recipient.value = oldRecipient;
   }
 
   document.getElementById('opCredit').innerHTML = state.credits
-    .map(credit => `<option value="${esc(credit.id)}">${esc(credit.name)}</option>`)
-    .join('');
+    .map(credit => `<option value="${esc(credit.id)}">${esc(credit.name)}</option>`).join('');
 }
 
 function openOperation(type = 'expense', id = null) {
   editingOperationId = id;
   pendingReceiptKey = null;
 
-  const operation = id
-    ? state.operations.find(item => item.id === id)
-    : null;
-
+  const operation = id ? state.operations.find(item => item.id === id) : null;
   const initialType = operation?.type || type;
 
   document.getElementById('opTitle').textContent =
-    operation
-      ? 'Изменить операцию'
-      : (initialType === 'income' ? 'Новый доход' : 'Новый расход');
+    operation ? 'Изменить операцию' : (initialType === 'income' ? 'Новый доход' : 'Новый расход');
 
   document.getElementById('opType').value = initialType;
   document.getElementById('opDate').value = operation?.date || localDate();
@@ -1275,14 +1118,8 @@ function openOperation(type = 'expense', id = null) {
     document.getElementById('opCategory').value =
       (operation.categoryType || 'expense') + '::' + operation.category;
   }
-
-  if (operation?.recipient) {
-    document.getElementById('opRecipient').value = operation.recipient;
-  }
-
-  if (operation?.creditId) {
-    document.getElementById('opCredit').value = operation.creditId;
-  }
+  if (operation?.recipient) document.getElementById('opRecipient').value = operation.recipient;
+  if (operation?.creditId) document.getElementById('opCredit').value = operation.creditId;
 
   updateOperationForm();
   document.getElementById('opModal').classList.add('open');
@@ -1291,12 +1128,9 @@ function openOperation(type = 'expense', id = null) {
 function saveOperation() {
   const type = document.getElementById('opType').value;
   const date = document.getElementById('opDate').value;
-  const existingOperation = state.operations.find(item => item.id === editingOperationId);
+  const existing = state.operations.find(item => item.id === editingOperationId);
 
-  if (!date) {
-    alert('Укажите дату операции.');
-    return;
-  }
+  if (!date) return alert('Укажите дату операции.');
 
   const operation = {
     id: editingOperationId || 'op_' + Date.now(),
@@ -1305,7 +1139,7 @@ function saveOperation() {
     note: document.getElementById('opNote').value.trim()
   };
 
-  const receiptKey = pendingReceiptKey || existingOperation?.receiptKey;
+  const receiptKey = pendingReceiptKey || existing?.receiptKey;
   if (receiptKey) operation.receiptKey = receiptKey;
 
   if (type === 'credit' || type === 'extra') {
@@ -1314,60 +1148,32 @@ function saveOperation() {
     operation.interest = Number(document.getElementById('opInterest').value) || 0;
     operation.amount = operation.principal + operation.interest;
 
-    if (!operation.creditId) {
-      alert('Сначала добавьте кредит.');
-      return;
-    }
-
-    if (operation.amount <= 0) {
-      alert('Введите сумму платежа.');
-      return;
-    }
+    if (!operation.creditId) return alert('Сначала добавьте кредит.');
+    if (operation.amount <= 0) return alert('Введите сумму платежа.');
   } else {
     const selected = document.getElementById('opCategory').value;
     const separator = selected.indexOf('::');
-
-    if (separator < 0) {
-      alert('Добавьте и выберите категорию во вкладке «Категории».');
-      return;
-    }
+    if (separator < 0) return alert('Добавьте и выберите категорию во вкладке «Категории».');
 
     operation.categoryType = selected.slice(0, separator);
     operation.category = selected.slice(separator + 2);
     operation.amount = Number(document.getElementById('opAmount').value) || 0;
-
-    if (operation.amount <= 0) {
-      alert('Введите сумму операции.');
-      return;
-    }
+    if (operation.amount <= 0) return alert('Введите сумму операции.');
 
     if (operation.categoryType === 'kids') {
-      if (!state.kids.length) {
-        alert('Сначала добавьте ребёнка во вкладке «Дети».');
-        return;
-      }
-
+      if (!state.kids.length) return alert('Сначала добавьте ребёнка во вкладке «Дети».');
       operation.recipient = document.getElementById('opRecipient').value;
-
-      if (!operation.recipient) {
-        alert('Выберите ребёнка.');
-        return;
-      }
+      if (!operation.recipient) return alert('Выберите ребёнка.');
     }
   }
 
   const duplicate = findDuplicateReceipt(operation.receiptKey, operation.id);
-
   if (duplicate) {
-    setQrStatus(
-      'Этот чек уже добавлен в операции. Повторно сохранить его нельзя.',
-      'error'
-    );
+    setQrStatus('Этот чек уже добавлен в операции. Повторно сохранить его нельзя.', 'error');
     return;
   }
 
   const index = state.operations.findIndex(item => item.id === editingOperationId);
-
   if (index >= 0) state.operations[index] = operation;
   else state.operations.push(operation);
 
@@ -1383,7 +1189,6 @@ function deleteOperation(id) {
 
 function scheduleFor(amount, annualRate, months, firstDate) {
   const monthlyRate = annualRate / 1200;
-
   const regularPayment = monthlyRate === 0
     ? amount / months
     : amount * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
@@ -1406,15 +1211,11 @@ function scheduleFor(amount, annualRate, months, firstDate) {
 
     const principal = Math.round((payment - interest) * 100) / 100;
     balance = Math.max(0, Math.round((balance - principal) * 100) / 100);
-
     const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
 
     rows.push({
       date: local.toISOString().slice(0, 10),
-      payment,
-      interest,
-      principal,
-      balance
+      payment, interest, principal, balance
     });
   }
 
@@ -1423,14 +1224,10 @@ function scheduleFor(amount, annualRate, months, firstDate) {
 
 function openCredit(id = null) {
   editingCreditId = id;
-
-  const credit = id
-    ? state.credits.find(item => item.id === id)
-    : null;
+  const credit = id ? state.credits.find(item => item.id === id) : null;
 
   document.getElementById('creditModalTitle').textContent =
     credit ? 'Изменить параметры кредита' : 'Новый кредит';
-
   document.getElementById('saveCreditButton').textContent =
     credit ? 'Сохранить изменения' : 'Создать кредит и график';
 
@@ -1439,7 +1236,6 @@ function openCredit(id = null) {
   document.getElementById('creditRate').value = credit?.rate ?? '';
   document.getElementById('creditTerm').value = credit?.term ?? '';
   document.getElementById('creditFirstDate').value = credit?.firstDate || localDate();
-
   document.getElementById('creditModal').classList.add('open');
 }
 
@@ -1456,39 +1252,21 @@ function saveCredit() {
 
   if (!name || !Number.isFinite(amount) || amount <= 0 ||
       !Number.isFinite(rate) || rate < 0 ||
-      !Number.isInteger(term) || term < 1 || term > 600 ||
-      !firstDate) {
-    alert('Проверьте название, сумму, ставку, срок и дату первого платежа.');
-    return;
+      !Number.isInteger(term) || term < 1 || term > 600 || !firstDate) {
+    return alert('Проверьте название, сумму, ставку, срок и дату первого платежа.');
   }
 
   const schedule = scheduleFor(amount, rate, term, firstDate);
-  const existingIndex = state.credits.findIndex(
-    credit => credit.id === editingCreditId
-  );
+  const index = state.credits.findIndex(credit => credit.id === editingCreditId);
 
-  if (existingIndex >= 0) {
-    const existingCredit = state.credits[existingIndex];
-
-    state.credits[existingIndex] = {
-      ...existingCredit,
-      name,
-      amount,
-      rate,
-      term,
-      firstDate,
-      schedule,
+  if (index >= 0) {
+    state.credits[index] = {
+      ...state.credits[index], name, amount, rate, term, firstDate, schedule,
       regularPayment: schedule[0]?.payment || 0
     };
   } else {
     state.credits.push({
-      id: 'credit_' + Date.now(),
-      name,
-      amount,
-      rate,
-      term,
-      firstDate,
-      schedule,
+      id: 'credit_' + Date.now(), name, amount, rate, term, firstDate, schedule,
       regularPayment: schedule[0]?.payment || 0
     });
   }
@@ -1500,12 +1278,9 @@ function saveCredit() {
 
 function deleteCredit(id) {
   const hasOperations = state.operations.some(operation => operation.creditId === id);
-
-  const message = hasOperations
+  if (!confirm(hasOperations
     ? 'Удалить кредит и связанные с ним платежи?'
-    : 'Удалить кредит?';
-
-  if (!confirm(message)) return;
+    : 'Удалить кредит?')) return;
 
   state.credits = state.credits.filter(credit => credit.id !== id);
   state.operations = state.operations.filter(operation => operation.creditId !== id);
@@ -1528,21 +1303,16 @@ function showCredit(id) {
       <div>Погашено основного долга: <b>${money(paidPrincipal)}</b></div>
       <div>Расчётный остаток: <b>${money(Math.max(0, credit.amount - paidPrincipal))}</b></div>
     </div>
-    <div class="title">Расчётный график платежей</div>
-  `;
+    <div class="title">Расчётный график платежей</div>`;
 
   html += (credit.schedule || []).map((row, index) => `
     <div class="row">
       <span class="row-main">
         <b>${index + 1}. ${esc(formatDate(row.date))}</b><br>
-        <span class="muted">
-          Основной долг ${money(row.principal)} · Проценты ${money(row.interest)}<br>
-          Остаток ${money(row.balance)}
-        </span>
+        <span class="muted">Основной долг ${money(row.principal)} · Проценты ${money(row.interest)}<br>Остаток ${money(row.balance)}</span>
       </span>
       <b>${money(row.payment)}</b>
-    </div>
-  `).join('');
+    </div>`).join('');
 
   document.getElementById('detailsTitle').textContent = credit.name;
   document.getElementById('detailsBody').innerHTML = html;
@@ -1554,7 +1324,6 @@ function getReceiptKey(decodedText) {
   if (!raw) return null;
 
   let query = raw;
-
   try {
     const url = new URL(raw);
     if (url.search) query = url.search.slice(1);
@@ -1562,31 +1331,21 @@ function getReceiptKey(decodedText) {
 
   query = query.split('#')[0].replace(/^[?&]/, '');
   const params = new URLSearchParams(query);
-
-  const getParam = name => {
-    const entry = [...params.entries()]
-      .find(([key]) => key.toLowerCase() === name);
-
+  const get = name => {
+    const entry = [...params.entries()].find(([key]) => key.toLowerCase() === name);
     return (entry?.[1] || '').trim();
   };
 
-  const fiscalDrive = getParam('fn');
-  const documentNumber = getParam('i');
-  const fiscalSign = getParam('fp');
-
-  if (fiscalDrive && documentNumber && fiscalSign) {
-    return `fiscal:${fiscalDrive}:${documentNumber}:${fiscalSign}`;
-  }
-
-  return `qr:${raw.replace(/\s+/g, '').toLowerCase()}`;
+  const fn = get('fn'), doc = get('i'), fp = get('fp');
+  return fn && doc && fp
+    ? `fiscal:${fn}:${doc}:${fp}`
+    : `qr:${raw.replace(/\s+/g, '').toLowerCase()}`;
 }
 
 function findDuplicateReceipt(receiptKey, excludeOperationId = null) {
   if (!receiptKey) return null;
-
   return state.operations.find(operation =>
-    operation.receiptKey === receiptKey &&
-    operation.id !== excludeOperationId
+    operation.receiptKey === receiptKey && operation.id !== excludeOperationId
   ) || null;
 }
 
@@ -1601,16 +1360,8 @@ async function stopQrScanner() {
   const box = document.getElementById('qrBox');
 
   if (scanner) {
-    try {
-      await scanner.stop();
-    } catch (error) {
-      console.warn('Остановка QR-сканера:', error);
-    }
-
-    try {
-      scanner.clear();
-    } catch (_) {}
-
+    try { await scanner.stop(); } catch (error) { console.warn(error); }
+    try { scanner.clear(); } catch (_) {}
     scanner = null;
   }
 
@@ -1624,14 +1375,13 @@ async function scanReceipt() {
   if (scannerStarting || scanner) return;
 
   if (typeof window.Html5Qrcode === 'undefined') {
-    setQrStatus('QR-библиотека не загрузилась из интернета. Проверьте подключение к сети.');
+    setQrStatus('QR-библиотека не загрузилась из интернета. Проверьте подключение к сети.', 'error');
     return;
   }
 
   const box = document.getElementById('qrBox');
   box.style.display = 'block';
   document.getElementById('stopScanButton').style.display = 'block';
-
   scannerStarting = true;
   setQrStatus('Запрашиваем доступ к камере…');
 
@@ -1653,32 +1403,22 @@ async function scanReceipt() {
       async decodedText => {
         if (codeHandled) return;
         codeHandled = true;
-
         await stopQrScanner();
 
         const receiptKey = getReceiptKey(decodedText);
-
         if (!receiptKey) {
           pendingReceiptKey = null;
-          setQrStatus('Не удалось получить ключ из QR-кода. Чек не добавлен.', 'error');
+          setQrStatus('Не удалось получить ключ из QR-кода.', 'error');
           return;
         }
 
-        if (pendingReceiptKey === receiptKey) {
-          setQrStatus('Этот QR-код уже считан в текущей операции.', 'error');
-          return;
-        }
-
-        const duplicate = findDuplicateReceipt(receiptKey, editingOperationId);
-
-        if (duplicate) {
+        if (findDuplicateReceipt(receiptKey, editingOperationId)) {
           pendingReceiptKey = null;
-          setQrStatus('Этот чек уже добавлен в операции. Повторно добавить его нельзя.', 'error');
+          setQrStatus('Этот чек уже добавлен в операции.', 'error');
           return;
         }
 
         let query = String(decodedText || '');
-
         try {
           const url = new URL(query);
           if (url.search) query = url.search.slice(1);
@@ -1688,34 +1428,26 @@ async function scanReceipt() {
 
         query = query.split('#')[0].replace(/^[?&]/, '');
         const params = new URLSearchParams(query);
-
-        const rawDate = params.get('t') || '';
-        const dateMatch = rawDate.match(/^(\d{4})(\d{2})(\d{2})/);
+        const dateMatch = (params.get('t') || '').match(/^(\d{4})(\d{2})(\d{2})/);
         const amount = Number((params.get('s') || '').replace(',', '.'));
 
         pendingReceiptKey = receiptKey;
-
         if (dateMatch) {
           document.getElementById('opDate').value =
             `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}`;
         }
-
         if (Number.isFinite(amount) && amount > 0) {
           document.getElementById('opAmount').value = amount.toFixed(2);
         }
 
-        setQrStatus(
-          dateMatch || (Number.isFinite(amount) && amount > 0)
-            ? 'Чек считан и проверен на повтор. Проверьте данные перед сохранением.'
-            : 'Чек считан и проверен на повтор, но дату и сумму нужно ввести вручную.'
-        );
+        setQrStatus('Чек считан. Проверьте данные перед сохранением.');
       },
       () => {}
     );
 
     setQrStatus('Камера включена. Наведите её на QR-код.');
   } catch (error) {
-    console.error('Ошибка запуска QR-сканера:', error);
+    console.error(error);
     await stopQrScanner();
     setQrStatus('Не удалось запустить камеру: ' + (error?.message || String(error)), 'error');
   } finally {
@@ -1738,57 +1470,32 @@ function editOperation(id) {
 function renderOperations() {
   const monthSelect = document.getElementById('opsMonth');
   const yearSelect = document.getElementById('opsYear');
-
   if (!monthSelect || !yearSelect) return;
 
-  const currentYear = Number(localDate().slice(0, 4));
-  const previousYear = Number(yearSelect.value) || currentYear;
-  const years = new Set();
+  const oldYear = Number(yearSelect.value) || Number(localDate().slice(0, 4));
+  fillYearSelect('opsYear', oldYear);
 
-  for (let year = currentYear - 10; year <= currentYear + 5; year++) {
-    years.add(year);
-  }
+  if (!monthSelect.value) monthSelect.value = localDate().slice(5, 7);
 
-  state.operations.forEach(operation => {
-    const match = String(operation.date || '').match(/^(\d{4})-/);
-    if (match) years.add(Number(match[1]));
-  });
+  const period = `${yearSelect.value}-${monthSelect.value}`;
+  const monthName = monthSelect.options[monthSelect.selectedIndex]?.text || '';
 
-  yearSelect.innerHTML = [...years]
-    .sort((a, b) => b - a)
-    .map(year => `<option value="${year}">${year}</option>`)
-    .join('');
-
-  yearSelect.value = String(years.has(previousYear) ? previousYear : currentYear);
-
-  if (!monthSelect.value) {
-    monthSelect.value = localDate().slice(5, 7);
-  }
-
-  const selectedMonth = monthSelect.value;
-  const selectedYear = yearSelect.value;
-  const selectedPeriod = `${selectedYear}-${selectedMonth}`;
-
-  const visibleOperations = state.operations
+  const visible = state.operations
     .filter(operation => {
-      const matchesPeriod = String(operation.date || '').startsWith(selectedPeriod);
-      const matchesType = operationView === 'income'
+      const samePeriod = String(operation.date || '').startsWith(period);
+      const sameType = operationView === 'income'
         ? operation.type === 'income'
         : operation.type !== 'income';
-
-      return matchesPeriod && matchesType;
+      return samePeriod && sameType;
     })
     .slice()
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
-  const monthName =
-    monthSelect.options[monthSelect.selectedIndex]?.text || '';
-
   document.getElementById('operationListTitle').textContent =
-    `${operationView === 'income' ? 'Доходы' : 'Расходы'} — ${monthName} ${selectedYear}`;
+    `${operationView === 'income' ? 'Доходы' : 'Расходы'} — ${monthName} ${yearSelect.value}`;
 
-  document.getElementById('operations').innerHTML = visibleOperations.length
-    ? visibleOperations.map(operation => `
+  document.getElementById('operations').innerHTML = visible.length
+    ? visible.map(operation => `
         <div class="row">
           <span class="row-main">
             ${esc(formatDate(operation.date))} · ${esc(operationLabel(operation))}
@@ -1799,46 +1506,46 @@ function renderOperations() {
             <button class="mini red" onclick="deleteOperation('${esc(operation.id)}')">Удалить</button>
           </span>
           <b>${money(operation.amount)}</b>
-        </div>
-      `).join('')
-    : `<div class="muted">За ${monthName.toLowerCase()} ${selectedYear} операций нет.</div>`;
+        </div>`).join('')
+    : `<div class="muted">За ${monthName.toLowerCase()} ${yearSelect.value} операций нет.</div>`;
 }
 
 function renderMonthlyStats() {
   const output = document.getElementById('monthlyStats');
-  const periodSelect = document.getElementById('statsMonths');
-  if (!output || !periodSelect) return;
+  const countSelect = document.getElementById('statsMonths');
+  const monthSelect = document.getElementById('summaryMonth');
+  const yearSelect = document.getElementById('summaryYear');
+  if (!output || !countSelect || !monthSelect || !yearSelect) return;
 
-  const monthsCount = Number(periodSelect.value) === 12 ? 12 : 6;
-  const [currentYear, currentMonth] = localDate()
-    .slice(0, 7)
-    .split('-')
-    .map(Number);
+  const count = Number(countSelect.value) === 12 ? 12 : 6;
+  const selectedMonth = monthSelect.value || localDate().slice(5, 7);
+  const oldYear = Number(yearSelect.value) || Number(localDate().slice(0, 4));
+  fillYearSelect('summaryYear', oldYear);
 
+  const selectedYear = Number(yearSelect.value);
   const rows = [];
 
-  for (let offset = 0; offset < monthsCount; offset++) {
-    const date = new Date(currentYear, currentMonth - 1 - offset, 1);
+  for (let offset = 0; offset < count; offset++) {
+    const date = new Date(selectedYear, Number(selectedMonth) - 1 - offset, 1);
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const key = `${year}-${month}`;
 
-    const monthOperations = state.operations.filter(operation =>
-      operation.date && operation.date.startsWith(key)
+    const ops = state.operations.filter(operation =>
+      String(operation.date || '').startsWith(key)
     );
 
-    const income = monthOperations
+    const income = ops
       .filter(operation => operation.type === 'income')
       .reduce((sum, operation) => sum + (Number(operation.amount) || 0), 0);
 
-    const expenses = monthOperations
+    const expenses = ops
       .filter(operation => operation.type !== 'income')
       .reduce((sum, operation) => sum + (Number(operation.amount) || 0), 0);
 
     rows.push({
       label: new Intl.DateTimeFormat('ru-RU', {
-        month: 'long',
-        year: 'numeric'
+        month: 'long', year: 'numeric'
       }).format(date),
       income,
       expenses,
@@ -1848,66 +1555,42 @@ function renderMonthlyStats() {
 
   const current = rows[0];
   const previous = rows[1];
-  let comparisonHtml = '';
+  let comparison = '';
 
   if (previous) {
     const difference = current.expenses - previous.expenses;
 
     if (previous.expenses === 0 && current.expenses === 0) {
-      comparisonHtml = '<div class="month-comparison same">В текущем и прошлом месяце расходов не было.</div>';
+      comparison = '<div class="month-comparison same">В выбранном и предыдущем месяце расходов не было.</div>';
     } else if (previous.expenses === 0) {
-      comparisonHtml = `
-        <div class="month-comparison up">
-          В прошлом месяце расходов не было, в текущем:
-          <b>${money(current.expenses)}</b>. Процентное сравнение невозможно.
-        </div>
-      `;
+      comparison = `<div class="month-comparison up">В предыдущем месяце расходов не было, в выбранном: <b>${money(current.expenses)}</b>. Процентное сравнение невозможно.</div>`;
     } else if (difference > 0) {
-      const percent = Math.round(difference / previous.expenses * 100);
-      comparisonHtml = `
-        <div class="month-comparison up">
-          Расходы выросли на <b>${money(difference)}</b>
-          (${percent}%) по сравнению с прошлым месяцем.
-        </div>
-      `;
+      comparison = `<div class="month-comparison up">Расходы выросли на <b>${money(difference)}</b> (${Math.round(difference / previous.expenses * 100)}%) по сравнению с предыдущим месяцем.</div>`;
     } else if (difference < 0) {
-      const percent = Math.round(Math.abs(difference) / previous.expenses * 100);
-      comparisonHtml = `
-        <div class="month-comparison down">
-          Расходы снизились на <b>${money(Math.abs(difference))}</b>
-          (${percent}%) по сравнению с прошлым месяцем.
-        </div>
-      `;
+      comparison = `<div class="month-comparison down">Расходы снизились на <b>${money(Math.abs(difference))}</b> (${Math.round(Math.abs(difference) / previous.expenses * 100)}%) по сравнению с предыдущим месяцем.</div>`;
     } else {
-      comparisonHtml = '<div class="month-comparison same">Расходы не изменились по сравнению с прошлым месяцем.</div>';
+      comparison = '<div class="month-comparison same">Расходы не изменились по сравнению с предыдущим месяцем.</div>';
     }
   }
 
   const maxExpenses = Math.max(...rows.map(row => row.expenses), 0);
-
   const rowsHtml = rows.map(row => {
-    const barWidth = maxExpenses > 0
-      ? Math.round(row.expenses / maxExpenses * 100)
-      : 0;
-
+    const width = maxExpenses ? Math.round(row.expenses / maxExpenses * 100) : 0;
     return `
       <div class="month-stat-row">
         <div class="month-stat-heading">
-          <span>${esc(row.label)}</span>
-          <span>${money(row.expenses)}</span>
+          <span>${esc(row.label)}</span><span>${money(row.expenses)}</span>
         </div>
         <div class="month-stat-details">
-          Доходы: ${money(row.income)}<br>
-          Баланс: ${money(row.balance)}
+          Доходы: ${money(row.income)}<br>Баланс: ${money(row.balance)}
         </div>
-        <div class="month-bar-track" aria-label="Расходы за месяц">
-          <div class="month-bar" style="width:${barWidth}%"></div>
+        <div class="month-bar-track">
+          <div class="month-bar" style="width:${width}%"></div>
         </div>
-      </div>
-    `;
+      </div>`;
   }).join('');
 
-  output.innerHTML = comparisonHtml + rowsHtml;
+  output.innerHTML = comparison + rowsHtml;
 }
 
 function render() {
@@ -1915,15 +1598,15 @@ function render() {
   renderMonthlyStats();
 
   const currentMonth = localDate().slice(0, 7);
-  const monthOperations = state.operations.filter(operation =>
-    operation.date?.startsWith(currentMonth)
+  const monthOps = state.operations.filter(operation =>
+    String(operation.date || '').startsWith(currentMonth)
   );
 
-  const income = monthOperations
+  const income = monthOps
     .filter(operation => operation.type === 'income')
     .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
 
-  const expenses = monthOperations
+  const expenses = monthOps
     .filter(operation => operation.type !== 'income')
     .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
 
@@ -1931,17 +1614,14 @@ function render() {
     const paid = state.operations
       .filter(operation => operation.creditId === credit.id)
       .reduce((part, operation) => part + (Number(operation.principal) || 0), 0);
-
     return sum + Math.max(0, Number(credit.amount || 0) - paid);
   }, 0);
 
   document.getElementById('totalDebt').textContent = money(totalDebt);
   document.getElementById('monthBalance').textContent = money(income - expenses);
 
-  document.getElementById('monthList').innerHTML = monthOperations.length
-    ? monthOperations
-        .slice()
-        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+  document.getElementById('monthList').innerHTML = monthOps.length
+    ? monthOps.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))
         .map(operation => `
           <div class="row">
             <span class="row-main">
@@ -1950,38 +1630,27 @@ function render() {
               ${operation.note ? '<br><span class="muted">' + esc(operation.note) + '</span>' : ''}
             </span>
             <b>${money(operation.amount)}</b>
-          </div>
-        `).join('')
+          </div>`).join('')
     : '<div class="muted">Операций в этом месяце пока нет.</div>';
 
   document.getElementById('kidMonthList').innerHTML = state.kids.length
     ? state.kids.map(child => {
-        const spent = monthOperations
+        const spent = monthOps
           .filter(operation => operation.recipient === child.name)
           .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
-
-        return `
-          <div class="row">
-            <span>${esc(child.name)} · план ${money(child.plan)}</span>
-            <b>${money(spent)}</b>
-          </div>
-        `;
+        return `<div class="row"><span>${esc(child.name)} · план ${money(child.plan)}</span><b>${money(spent)}</b></div>`;
       }).join('')
     : '<div class="muted">Детей пока нет.</div>';
 
   document.getElementById('children').innerHTML = state.kids.length
     ? state.kids.map(child => `
         <div class="row">
-          <span class="row-main">
-            <b>${esc(child.name)}</b><br>
-            План в месяц: ${money(child.plan)}
-          </span>
+          <span class="row-main"><b>${esc(child.name)}</b><br>План в месяц: ${money(child.plan)}</span>
           <span class="row-actions">
             <button class="mini gray" onclick="editChild('${esc(child.id)}')">Изменить</button>
             <button class="mini red" onclick="deleteChild('${esc(child.id)}')">Удалить</button>
           </span>
-        </div>
-      `).join('')
+        </div>`).join('')
     : '<div class="muted">Список пуст. Добавьте ребёнка кнопкой выше.</div>';
 
   document.getElementById('credits').innerHTML = state.credits.length
@@ -1989,19 +1658,16 @@ function render() {
         const paid = state.operations
           .filter(operation => operation.creditId === credit.id)
           .reduce((sum, operation) => sum + (Number(operation.principal) || 0), 0);
-
         const amount = Number(credit.amount) || 0;
         const remaining = Math.max(0, amount - paid);
         const percent = amount ? Math.min(100, Math.round(paid / amount * 100)) : 0;
-
         const rank = avalanchePlan?.rankById.get(credit.id);
-        const priorityClass = rank === 1 ? 'avalanche-first' : '';
         const badge = rank
           ? `<div class="avalanche-badge">Лавина №${rank}${rank === 1 ? ' · гасить первым' : ''}</div>`
           : '';
 
         return `
-          <div class="card ${priorityClass}">
+          <div class="card ${rank === 1 ? 'avalanche-first' : ''}">
             <div class="row">
               <b>${esc(credit.name)}</b>
               <span class="row-actions">
@@ -2010,30 +1676,37 @@ function render() {
               </span>
             </div>
             ${badge}
-            <div class="muted">
-              Ставка: ${Number(credit.rate) || 0}% годовых ·
-              платёж: ${money(credit.regularPayment)} ·
-              остаток: ${money(remaining)}
-            </div>
+            <div class="muted">Ставка: ${Number(credit.rate) || 0}% · платёж: ${money(credit.regularPayment)} · остаток: ${money(remaining)}</div>
             <div class="progress"><div style="width:${percent}%"></div></div>
             <button class="mini" onclick="showCredit('${esc(credit.id)}')">График и детали</button>
-          </div>
-        `;
+          </div>`;
       }).join('')
     : '<div class="muted">Кредитов пока нет. Добавьте кредит кнопкой выше.</div>';
 
-  const uniqueCategoryNames = [...new Set([
+  const reportPeriod = getSelectedReportPeriod();
+  const reportOperations = state.operations.filter(operation =>
+    String(operation.date || '').startsWith(reportPeriod)
+  );
+
+  const [reportYear, reportMonth] = reportPeriod.split('-').map(Number);
+  const reportMonthName = new Intl.DateTimeFormat('ru-RU', {
+    month: 'long', year: 'numeric'
+  }).format(new Date(reportYear, reportMonth - 1, 1));
+
+  document.getElementById('summaryTitle').textContent =
+    `Итоги по категориям за ${reportMonthName}`;
+
+  const categoryNames = [...new Set([
     ...state.categories.income,
     ...state.categories.expense,
     ...state.categories.kids
   ])];
 
-  document.getElementById('summary').innerHTML = uniqueCategoryNames.length
-    ? uniqueCategoryNames.map(name => {
-        const total = monthOperations
+  document.getElementById('summary').innerHTML = categoryNames.length
+    ? categoryNames.map(name => {
+        const total = reportOperations
           .filter(operation => operation.category === name)
           .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
-
         return `<div class="row"><span>${esc(name)}</span><b>${money(total)}</b></div>`;
       }).join('')
     : '<div class="muted">Категории пока не добавлены.</div>';
@@ -2049,8 +1722,7 @@ function render() {
             <button class="mini orange" onclick="editCategory('${categoryType}',${index})">Изменить</button>
             <button class="mini red" onclick="deleteCategory('${categoryType}',${index})">Удалить</button>
           </span>
-        </div>
-      `).join('')
+        </div>`).join('')
     : '<div class="muted">Список категорий пуст.</div>';
 
   renderOperations();
@@ -2058,17 +1730,12 @@ function render() {
 }
 
 function exportBackup() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], {
-    type: 'application/json'
-  });
-
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-
   link.href = url;
   link.download = 'finance-backup.json';
   link.click();
-
   URL.revokeObjectURL(url);
 }
 
@@ -2092,9 +1759,7 @@ async function importBackupFile(input) {
   if (!file) return;
 
   try {
-    const text = await readFileAsText(file);
-    const imported = JSON.parse(text);
-
+    const imported = JSON.parse(await readFileAsText(file));
     if (!imported || typeof imported !== 'object' || Array.isArray(imported)) {
       throw new Error('Файл не содержит резервную копию приложения.');
     }
@@ -2105,28 +1770,15 @@ async function importBackupFile(input) {
       }
     }
 
-    if (
-      'categories' in imported &&
-      (!imported.categories ||
-       typeof imported.categories !== 'object' ||
-       Array.isArray(imported.categories))
-    ) {
-      throw new Error('Некорректный раздел категорий в файле.');
-    }
-
     const categories = Object.assign(
-      { income: [], expense: [], kids: [] },
-      imported.categories || {}
+      { income: [], expense: [], kids: [] }, imported.categories || {}
     );
 
     for (const key of ['income', 'expense', 'kids']) {
-      if (!Array.isArray(categories[key]) ||
-          !categories[key].every(item => typeof item === 'string')) {
-        throw new Error(`Некорректный список категорий «${key}».`);
-      }
+      if (!Array.isArray(categories[key])) throw new Error(`Некорректный список «${key}».`);
     }
 
-    const restoredState = {
+    const restored = {
       kids: imported.kids || [],
       credits: imported.credits || [],
       operations: imported.operations || [],
@@ -2134,21 +1786,12 @@ async function importBackupFile(input) {
       avalancheExtra: Number(imported.avalancheExtra) || 0
     };
 
-    if (!confirm('Восстановить данные из файла? Текущие данные приложения будут заменены.')) {
-      return;
-    }
+    if (!confirm('Восстановить данные из файла? Текущие данные будут заменены.')) return;
 
-    const previousState = state;
-
-    try {
-      await persistState(restoredState);
-      state = restoredState;
-      render();
-      alert('Данные успешно восстановлены.');
-    } catch (error) {
-      state = previousState;
-      throw new Error('Не удалось сохранить данные на устройстве.');
-    }
+    await persistState(restored);
+    state = restored;
+    render();
+    alert('Данные успешно восстановлены.');
   } catch (error) {
     alert('Не удалось восстановить резервную копию: ' + error.message);
   } finally {
@@ -2165,16 +1808,25 @@ function resetData() {
 document.getElementById('categoryType').addEventListener('change', render);
 document.getElementById('opType').addEventListener('change', updateOperationForm);
 document.getElementById('opCategory').addEventListener('change', updateOperationForm);
-document.getElementById('statsMonths').addEventListener('change', renderMonthlyStats);
+document.getElementById('statsMonths').addEventListener('change', render);
 document.getElementById('opsMonth').addEventListener('change', renderOperations);
 document.getElementById('opsYear').addEventListener('change', renderOperations);
+document.getElementById('summaryMonth').addEventListener('change', render);
+document.getElementById('summaryYear').addEventListener('change', render);
 
 async function initializeApp() {
   state = await loadState();
 
   const today = localDate();
+  fillMonthSelect('opsMonth');
+  fillMonthSelect('summaryMonth');
+
   document.getElementById('opDate').value = today;
   document.getElementById('opsMonth').value = today.slice(5, 7);
+  document.getElementById('summaryMonth').value = today.slice(5, 7);
+
+  fillYearSelect('opsYear', Number(today.slice(0, 4)));
+  fillYearSelect('summaryYear', Number(today.slice(0, 4)));
 
   render();
   setOperationView('income');
