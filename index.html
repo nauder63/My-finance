@@ -356,17 +356,13 @@
       background: var(--red);
     }
 
-    body:not(.authenticated) main,
-    body:not(.authenticated) .bottom-nav,
-    body:not(.authenticated) #accountBar {
-      display: none;
-    }
+    #authPanel { display: none; }
 
     body.authenticated #authPanel {
-      display: none;
+      display: none !important;
     }
 
-    body.authenticated #accountBar {
+    #accountBar {
       display: block !important;
     }
 
@@ -386,8 +382,11 @@
 <body>
 <header id="pageTitle">Календарь</header>
 
-<section id="authPanel" class="card" style="max-width:480px;margin:20px auto;padding:18px">
-  <div class="title">Вход в приложение</div>
+<section id="authPanel" class="card" style="max-width:480px;margin:12px auto;padding:18px">
+  <div class="row">
+    <div class="title">Вход для синхронизации</div>
+    <button class="mini gray" onclick="toggleAuthPanel(false)">Закрыть</button>
+  </div>
 
   <label for="authEmail">Электронная почта</label>
   <input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com">
@@ -395,15 +394,24 @@
   <label for="authPassword">Пароль</label>
   <input id="authPassword" type="password" autocomplete="current-password">
 
-  <button class="btn" onclick="signIn()">Войти</button>
+  <button class="btn" onclick="signIn()">Войти для синхронизации</button>
   <button class="btn green" onclick="signUp()">Создать аккаунт</button>
   <div id="authStatus" class="muted" role="status" style="margin-top:12px"></div>
 </section>
 
-<div id="accountBar" style="display:none;max-width:680px;margin:8px auto;padding:0 12px">
+<div id="accountBar" style="max-width:680px;margin:8px auto;padding:0 12px">
   <span id="accountEmail" class="muted"></span>
   <span id="syncStatus" class="muted" role="status" style="margin-left:8px"></span>
-  <button class="mini gray" style="float:right" onclick="signOut()">Выйти</button>
+
+  <button id="loginButton" class="mini" style="float:right"
+          onclick="toggleAuthPanel()">
+    Войти для синхронизации
+  </button>
+
+  <button id="logoutButton" class="mini gray" style="float:right;display:none"
+          onclick="signOut()">
+    Выйти
+  </button>
 </div>
 
 <main>
@@ -523,7 +531,7 @@
       <button class="btn" onclick="showCategoryForm()">＋ Добавить категорию</button>
     </div>
 
-    <div id="categoryForm" style="display:none; margin-top:12px">
+    <div id="categoryForm" style="display:none;margin-top:12px">
       <label for="newCategoryName">Название категории</label>
       <input id="newCategoryName" type="text" maxlength="60" placeholder="Например, Зарплата">
       <button class="btn green" onclick="saveNewCategory()">Сохранить</button>
@@ -635,16 +643,10 @@
 'use strict';
 
 const STORAGE_KEY = 'finance_app_v1';
-const MIGRATION_KEY = 'finance_app_cloud_migration_done';
-
 const SUPABASE_URL = 'https://sdesxiejqpmrydddcnbg.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5d0NRwWYFme5clGRHqEjuA_X5HrZWgF';
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
-
+let supabaseClient = null;
 const MONTHS = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
   'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
@@ -670,7 +672,8 @@ function emptyState() {
     kids: [],
     credits: [],
     operations: [],
-    categories: { income: [], expense: [], kids: [] }
+    categories: { income: [], expense: [], kids: [] },
+    avalancheExtra: 0
   };
 }
 
@@ -692,15 +695,19 @@ function normalizeState(saved) {
     if (!Array.isArray(result.categories[key])) result.categories[key] = [];
   }
 
+  result.avalancheExtra = Math.max(0, Number(result.avalancheExtra) || 0);
   return result;
 }
 
 async function loadState() {
   try {
-    const raw = window.financeStore
-      ? await window.financeStore.read()
-      : localStorage.getItem(STORAGE_KEY);
+    let raw;
 
+    if (window.financeStore && typeof window.financeStore.read === 'function') {
+      raw = await window.financeStore.read();
+    }
+
+    if (!raw) raw = localStorage.getItem(STORAGE_KEY);
     return raw ? normalizeState(JSON.parse(raw)) : emptyState();
   } catch (error) {
     console.warn('Не удалось прочитать локальные данные:', error);
@@ -715,21 +722,47 @@ function setSyncStatus(message, isError = false) {
   el.style.color = isError ? '#d70015' : '';
 }
 
+function setAuthStatus(message, isError = false) {
+  const el = document.getElementById('authStatus');
+  if (!el) return;
+  el.textContent = message;
+  el.style.color = isError ? '#d70015' : '';
+}
+
+async function writeLocalState(text) {
+  localStorage.setItem(STORAGE_KEY, text);
+
+  if (window.financeStore && typeof window.financeStore.write === 'function') {
+    await window.financeStore.write(text);
+  }
+}
+
 async function persistState(value) {
-  if (!currentUser || !cloudReady) {
-    throw new Error('Вход в облачный аккаунт ещё не завершён.');
+  const text = JSON.stringify(value);
+
+  try {
+    await writeLocalState(text);
+  } catch (error) {
+    console.error('Не удалось сохранить данные на устройстве:', error);
+    setSyncStatus('Ошибка локального сохранения', true);
+    throw error;
   }
 
-  const text = JSON.stringify(value);
+  if (!currentUser || !cloudReady || !supabaseClient) {
+    setSyncStatus('Сохранено на этом устройстве');
+    return;
+  }
+
+  const userId = currentUser.id;
   locallyWrittenSnapshots.add(text);
   pendingWrites++;
-  setSyncStatus('Сохраняем…');
+  setSyncStatus('Сохраняем в облако…');
 
   const thisWrite = saveQueue.catch(() => {}).then(async () => {
     const { error } = await supabaseClient
       .from('finance_data')
       .upsert({
-        user_id: currentUser.id,
+        user_id: userId,
         data: JSON.parse(text),
         updated_at: new Date().toISOString()
       }, { onConflict: 'user_id' });
@@ -741,23 +774,20 @@ async function persistState(value) {
 
   try {
     await thisWrite;
-    setSyncStatus(pendingWrites > 1 ? 'Сохраняем…' : 'Синхронизировано');
+    setSyncStatus('Синхронизировано');
+    setTimeout(() => locallyWrittenSnapshots.delete(text), 30000);
   } catch (error) {
     locallyWrittenSnapshots.delete(text);
-    setSyncStatus('Ошибка сохранения', true);
-    throw error;
+    console.error('Ошибка облачной синхронизации:', error);
+    setSyncStatus('Сохранено на устройстве; облако недоступно', true);
   } finally {
     pendingWrites = Math.max(0, pendingWrites - 1);
-    if (pendingWrites === 0 && cloudReady && document.getElementById('syncStatus').textContent === 'Сохраняем…') {
-      setSyncStatus('Синхронизировано');
-    }
   }
-
-  // Событие Realtime иногда приходит чуть позже ответа на запись.
-  setTimeout(() => locallyWrittenSnapshots.delete(text), 30000);
 }
 
 function startRealtimeSubscription(userId) {
+  if (!supabaseClient) return;
+
   if (realtimeChannel) {
     supabaseClient.removeChannel(realtimeChannel);
     realtimeChannel = null;
@@ -773,16 +803,14 @@ function startRealtimeSubscription(userId) {
         table: 'finance_data',
         filter: 'user_id=eq.' + userId
       },
-      payload => {
+      async payload => {
         if (!cloudReady || !payload.new || !payload.new.data) return;
 
         const incoming = normalizeState(payload.new.data);
         const incomingText = JSON.stringify(incoming);
 
-        // Не обрабатываем эхо-запись этого же устройства.
         if (locallyWrittenSnapshots.has(incomingText)) return;
 
-        // Не затираем локальное изменение, пока оно отправляется.
         if (pendingWrites > 0) {
           setSyncStatus('Изменения на другом устройстве; проверьте сохранение', true);
           return;
@@ -790,10 +818,16 @@ function startRealtimeSubscription(userId) {
 
         if (incomingText !== JSON.stringify(state)) {
           state = incoming;
+          try {
+            await writeLocalState(incomingText);
+          } catch (error) {
+            console.warn('Не удалось обновить локальные данные:', error);
+          }
           render();
           setSyncStatus('Обновлено с другого устройства');
           setTimeout(() => {
-            if (cloudReady && document.getElementById('syncStatus').textContent === 'Обновлено с другого устройства') {
+            if (cloudReady &&
+                document.getElementById('syncStatus').textContent === 'Обновлено с другого устройства') {
               setSyncStatus('Синхронизировано');
             }
           }, 3000);
@@ -805,7 +839,7 @@ function startRealtimeSubscription(userId) {
         setSyncStatus('Синхронизировано');
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         console.warn('Realtime connection status:', status, error || '');
-        setSyncStatus('Нет связи Realtime', true);
+        setSyncStatus('Нет связи Realtime; данные сохранены на устройстве', true);
       }
     });
 }
@@ -815,7 +849,7 @@ function saveState() {
 
   persistState(state).catch(error => {
     console.error('Не удалось сохранить данные:', error);
-    alert('Не удалось сохранить данные в Supabase. Проверьте соединение и настройки доступа.');
+    alert('Не удалось сохранить данные на устройстве. Проверьте свободное место в браузере.');
   });
 }
 
@@ -1945,10 +1979,31 @@ async function importBackupFile(input) {
   }
 }
 
-function resetData() {
+async function resetData() {
   if (!confirm('Удалить все данные приложения?')) return;
+
   state = emptyState();
-  saveState();
+
+  try {
+    await persistState(state);
+    render();
+  } catch (error) {
+    console.error(error);
+    alert('Не удалось сбросить данные. Проверьте свободное место на устройстве.');
+  }
+}
+
+function toggleAuthPanel(forceOpen) {
+  const panel = document.getElementById('authPanel');
+  const shouldOpen = typeof forceOpen === 'boolean'
+    ? forceOpen
+    : panel.style.display === 'none';
+
+  panel.style.display = shouldOpen ? 'block' : 'none';
+
+  if (shouldOpen) {
+    document.getElementById('authEmail').focus();
+  }
 }
 
 document.getElementById('categoryType').addEventListener('change', render);
@@ -1976,19 +2031,14 @@ function initializeApp() {
   setOperationView('income');
 }
 
-function setAuthStatus(message, isError = false) {
-  const el = document.getElementById('authStatus');
-  el.textContent = message;
-  el.style.color = isError ? '#d70015' : '';
-}
-
 function hasSavedData(value) {
   return value.kids.length > 0 ||
     value.credits.length > 0 ||
     value.operations.length > 0 ||
     value.categories.income.length > 0 ||
     value.categories.expense.length > 0 ||
-    value.categories.kids.length > 0;
+    value.categories.kids.length > 0 ||
+    Number(value.avalancheExtra) > 0;
 }
 
 async function openForUser(user) {
@@ -1997,6 +2047,8 @@ async function openForUser(user) {
   setAuthStatus('Загружаем данные…');
 
   try {
+    const localState = normalizeState(await loadState());
+
     const { data: row, error } = await supabaseClient
       .from('finance_data')
       .select('data')
@@ -2005,30 +2057,8 @@ async function openForUser(user) {
 
     if (error) throw error;
 
-    if (row) {
-      state = normalizeState(row.data);
-      localStorage.setItem(MIGRATION_KEY, '1');
-    } else {
-      const localState = await loadState();
-      const migrationDone = localStorage.getItem(MIGRATION_KEY) === '1';
-
-      if (!migrationDone && hasSavedData(localState)) {
-        const shouldTransfer = confirm(
-          'В облаке пока нет данных, но на этом устройстве найдены записи. ' +
-          'Перенести их в Supabase? Локальные данные останутся на устройстве.'
-        );
-
-        if (!shouldTransfer) {
-          throw new Error(
-            'Перенос отменён. Локальные данные сохранены. ' +
-            'Создайте резервную копию и войдите снова, когда будете готовы.'
-          );
-        }
-
-        state = localState;
-      } else {
-        state = emptyState();
-      }
+    if (!row) {
+      state = localState;
 
       const { error: saveError } = await supabaseClient
         .from('finance_data')
@@ -2039,24 +2069,82 @@ async function openForUser(user) {
         }, { onConflict: 'user_id' });
 
       if (saveError) throw saveError;
-      localStorage.setItem(MIGRATION_KEY, '1');
+    } else {
+      const cloudState = normalizeState(row.data);
+      const localHasData = hasSavedData(localState);
+      const cloudHasData = hasSavedData(cloudState);
+
+      if (localHasData && cloudHasData &&
+          JSON.stringify(localState) !== JSON.stringify(cloudState)) {
+        const useCloud = confirm(
+          'На устройстве и в облаке есть разные данные.\n\n' +
+          'Нажмите «ОК», чтобы загрузить данные из облака на это устройство.\n' +
+          'Нажмите «Отмена», чтобы загрузить данные с устройства в облако.'
+        );
+
+        if (useCloud) {
+          state = cloudState;
+        } else {
+          state = localState;
+
+          const { error: saveError } = await supabaseClient
+            .from('finance_data')
+            .upsert({
+              user_id: user.id,
+              data: state,
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'user_id' });
+
+          if (saveError) throw saveError;
+        }
+      } else if (cloudHasData || !localHasData) {
+        state = cloudState;
+      } else {
+        state = localState;
+
+        const { error: saveError } = await supabaseClient
+          .from('finance_data')
+          .upsert({
+            user_id: user.id,
+            data: state,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+
+        if (saveError) throw saveError;
+      }
     }
+
+    await writeLocalState(JSON.stringify(state));
 
     cloudReady = true;
     document.body.classList.add('authenticated');
     document.getElementById('accountEmail').textContent = user.email || '';
+    document.getElementById('loginButton').style.display = 'none';
+    document.getElementById('logoutButton').style.display = 'inline-block';
 
     initializeApp();
     startRealtimeSubscription(user.id);
+    setSyncStatus('Синхронизировано');
     setAuthStatus('');
+    toggleAuthPanel(false);
   } catch (error) {
+    currentUser = null;
     cloudReady = false;
     document.body.classList.remove('authenticated');
-    setAuthStatus(error.message || 'Не удалось загрузить данные.', true);
+    setSyncStatus('Данные сохранены на устройстве');
+    setAuthStatus(
+      error.message || 'Не удалось подключиться к облаку. Данные на устройстве сохранены.',
+      true
+    );
   }
 }
 
 async function signIn() {
+  if (!supabaseClient) {
+    setAuthStatus('Сервис синхронизации недоступен. Проверьте подключение к интернету.', true);
+    return;
+  }
+
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
 
@@ -2081,6 +2169,11 @@ async function signIn() {
 }
 
 async function signUp() {
+  if (!supabaseClient) {
+    setAuthStatus('Сервис синхронизации недоступен. Проверьте подключение к интернету.', true);
+    return;
+  }
+
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
 
@@ -2119,40 +2212,56 @@ async function signUp() {
 }
 
 async function signOut() {
-  if (realtimeChannel) {
+  if (realtimeChannel && supabaseClient) {
     await supabaseClient.removeChannel(realtimeChannel);
     realtimeChannel = null;
   }
 
-  const { error } = await supabaseClient.auth.signOut();
+  if (supabaseClient) {
+    const { error } = await supabaseClient.auth.signOut();
 
-  if (error) {
-    alert('Не удалось выйти: ' + error.message);
-    return;
+    if (error) {
+      alert('Не удалось выйти: ' + error.message);
+      return;
+    }
   }
 
   currentUser = null;
   cloudReady = false;
   document.body.classList.remove('authenticated');
-  document.getElementById('accountBar').style.display = 'none';
-  setAuthStatus('Вы вышли из аккаунта.');
+  document.getElementById('accountEmail').textContent = '';
+  document.getElementById('loginButton').style.display = 'inline-block';
+  document.getElementById('logoutButton').style.display = 'none';
+  setSyncStatus('Сохранено на этом устройстве');
+  setAuthStatus('Вы вышли из аккаунта. Данные на устройстве сохранены.');
 }
 
 async function startApp() {
+  state = normalizeState(await loadState());
+  initializeApp();
+  setSyncStatus('Сохранено на этом устройстве');
+
   if (!window.supabase?.createClient) {
-    setAuthStatus('Не загрузилась библиотека Supabase. Проверьте подключение к интернету и обновите страницу.', true);
+    setSyncStatus('Офлайн-режим · данные на устройстве');
     return;
   }
 
-  const { data, error } = await supabaseClient.auth.getSession();
+  try {
+    supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
 
-  if (error) {
-    setAuthStatus(error.message, true);
-    return;
-  }
+    const { data, error } = await supabaseClient.auth.getSession();
 
-  if (data.session?.user) {
-    await openForUser(data.session.user);
+    if (error) throw error;
+
+    if (data.session?.user) {
+      await openForUser(data.session.user);
+    }
+  } catch (error) {
+    console.warn('Облачная синхронизация недоступна:', error);
+    setSyncStatus('Офлайн-режим · данные на устройстве');
   }
 }
 
