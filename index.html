@@ -356,6 +356,195 @@
       background: var(--red);
     }
 
+    .chart-title {
+      margin: 16px 0 9px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 8px 0 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      flex: 0 0 10px;
+      border-radius: 50%;
+    }
+
+    .month-chart-row {
+      margin: 0 0 12px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: #f8f8fa;
+    }
+
+    .month-chart-month {
+      margin-bottom: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .month-chart-line {
+      display: grid;
+      grid-template-columns: 40px minmax(25px, 1fr) minmax(64px, auto);
+      align-items: center;
+      gap: 7px;
+      margin-top: 5px;
+      font-size: 12px;
+    }
+
+    .month-chart-label { color: var(--muted); }
+    .month-chart-value { text-align: right; white-space: nowrap; }
+
+    .month-chart-track {
+      height: 9px;
+      overflow: hidden;
+      border-radius: 6px;
+      background: #e7e7ec;
+    }
+
+    .month-chart-fill {
+      height: 100%;
+      min-width: 0;
+      border-radius: 6px;
+    }
+
+    .month-chart-fill.income { background: #58bd78; }
+    .month-chart-fill.expense { background: #e9837d; }
+
+    .category-chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .category-pie-card {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .category-pie-title {
+      margin-bottom: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .pie-layout {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pie-chart {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: #e5e5ea;
+      box-shadow: inset 0 0 0 1px #00000008;
+    }
+
+    .pie-legend {
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .pie-legend-item {
+      display: grid;
+      grid-template-columns: 10px minmax(0, 1fr);
+      align-items: start;
+      gap: 6px;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .pie-legend-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .pie-legend-value {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .summary-group {
+      margin: 12px 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .summary-group.income {
+      border-color: #d8ebdc;
+      background: #f4faf5;
+    }
+
+    .summary-group.expense {
+      border-color: #f1dedb;
+      background: #fff7f6;
+    }
+
+    .summary-group-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .summary-group.income .summary-group-heading {
+      color: #26743d;
+      background: #eaf5ec;
+    }
+
+    .summary-group.expense .summary-group-heading {
+      color: #a94740;
+      background: #fbedeb;
+    }
+
+    .summary-category-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-top: 1px solid #0000000d;
+      font-size: 14px;
+    }
+
+    .summary-category-name {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .summary-category-value {
+      flex: 0 0 auto;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
     #authPanel { display: none; }
 
     body.authenticated #authPanel {
@@ -366,10 +555,17 @@
       display: block !important;
     }
 
+    @media (max-width: 480px) {
+      .category-chart-grid { grid-template-columns: 1fr; }
+      .pie-layout { grid-template-columns: 112px minmax(0, 1fr); }
+    }
+
     @media (max-width: 360px) {
       main { padding: 9px; }
       .bottom-nav { padding-right: 1px; padding-left: 1px; }
       .nav-label { font-size: 8px; }
+      .pie-layout { grid-template-columns: 96px minmax(0, 1fr); }
+      .pie-chart { width: 96px; height: 96px; }
     }
 
     @media (min-width: 650px) {
@@ -509,11 +705,13 @@
         <option value="12">Последние 12 месяцев</option>
       </select>
 
+      <div id="monthlyComparison"></div>
       <div id="monthlyStats"></div>
     </div>
 
     <div class="card">
-      <div class="title" id="summaryTitle">Итоги по категориям</div>
+      <div class="title" id="summaryTitle">Доходы и расходы по категориям</div>
+      <div id="categoryCharts"></div>
       <div id="summary"></div>
     </div>
   </section>
@@ -650,6 +848,13 @@ let supabaseClient = null;
 const MONTHS = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
   'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+];
+
+const CHART_COLORS = [
+  '#55a96b', '#f07870', '#5b8def', '#f2b84b',
+  '#9b72cf', '#38a6a3', '#e88b45', '#db6ca8',
+  '#7b9b4a', '#6f7ed8', '#cf8d59', '#53a5cf',
+  '#c96d6d', '#8b9ba8', '#a58b36', '#6d9d89'
 ];
 
 let state = emptyState();
@@ -1692,10 +1897,11 @@ function renderOperations() {
 
 function renderMonthlyStats() {
   const output = document.getElementById('monthlyStats');
+  const chartOutput = document.getElementById('monthlyComparison');
   const countSelect = document.getElementById('statsMonths');
   const monthSelect = document.getElementById('summaryMonth');
   const yearSelect = document.getElementById('summaryYear');
-  if (!output || !countSelect || !monthSelect || !yearSelect) return;
+  if (!output || !chartOutput || !countSelect || !monthSelect || !yearSelect) return;
 
   const count = Number(countSelect.value) === 12 ? 12 : 6;
   const selectedMonth = monthSelect.value || localDate().slice(5, 7);
@@ -1753,6 +1959,36 @@ function renderMonthlyStats() {
     }
   }
 
+  const maxValue = Math.max(...rows.flatMap(row => [row.income, row.expenses]), 0);
+
+  const chartRows = rows.map(row => {
+    const incomeWidth = maxValue ? Math.max(row.income > 0 ? 2 : 0, row.income / maxValue * 100) : 0;
+    const expenseWidth = maxValue ? Math.max(row.expenses > 0 ? 2 : 0, row.expenses / maxValue * 100) : 0;
+
+    return `
+      <div class="month-chart-row">
+        <div class="month-chart-month">${esc(row.label)}</div>
+        <div class="month-chart-line">
+          <span class="month-chart-label">Доходы</span>
+          <div class="month-chart-track"><div class="month-chart-fill income" style="width:${incomeWidth}%"></div></div>
+          <span class="month-chart-value">${money(row.income)}</span>
+        </div>
+        <div class="month-chart-line">
+          <span class="month-chart-label">Расходы</span>
+          <div class="month-chart-track"><div class="month-chart-fill expense" style="width:${expenseWidth}%"></div></div>
+          <span class="month-chart-value">${money(row.expenses)}</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  chartOutput.innerHTML = `
+    <div class="chart-title">Сравнение доходов и расходов по месяцам</div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#58bd78"></span>Доходы</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#e9837d"></span>Расходы</span>
+    </div>
+    ${chartRows}`;
+
   const maxExpenses = Math.max(...rows.map(row => row.expenses), 0);
   const rowsHtml = rows.map(row => {
     const width = maxExpenses ? Math.round(row.expenses / maxExpenses * 100) : 0;
@@ -1771,6 +2007,159 @@ function renderMonthlyStats() {
   }).join('');
 
   output.innerHTML = comparison + rowsHtml;
+}
+
+function getCategoryTotals(operations, type) {
+  const totals = new Map();
+
+  operations.forEach(operation => {
+    const isIncome = operation.type === 'income';
+    const isExpenseCategory =
+      operation.type !== 'income' &&
+      (operation.categoryType === 'expense' || operation.categoryType === 'kids');
+
+    if (type === 'income' && !isIncome) return;
+    if (type === 'expense' && !isExpenseCategory) return;
+    if (!operation.category) return;
+
+    const categoryType = operation.categoryType || (isIncome ? 'income' : 'expense');
+    const label = categoryType === 'kids'
+      ? `Детское: ${operation.category}`
+      : operation.category;
+    const key = `${categoryType}::${operation.category}`;
+    const current = totals.get(key) || { key, label, amount: 0 };
+    current.amount += Number(operation.amount) || 0;
+    totals.set(key, current);
+  });
+
+  return [...totals.values()].filter(item => item.amount > 0);
+}
+
+function renderPieChart(title, entries, colorOffset = 0) {
+  if (!entries.length) {
+    return `
+      <div class="category-pie-card">
+        <div class="category-pie-title">${esc(title)}</div>
+        <div class="muted">За выбранный месяц операций по категориям нет.</div>
+      </div>`;
+  }
+
+  const total = entries.reduce((sum, item) => sum + item.amount, 0);
+  let angle = 0;
+
+  const slices = entries.map((item, index) => {
+    const start = angle;
+    angle += item.amount / total * 360;
+    return `${CHART_COLORS[(index + colorOffset) % CHART_COLORS.length]} ${start.toFixed(2)}deg ${angle.toFixed(2)}deg`;
+  });
+
+  const legend = entries.map((item, index) => {
+    const percent = total ? Math.round(item.amount / total * 100) : 0;
+    const color = CHART_COLORS[(index + colorOffset) % CHART_COLORS.length];
+
+    return `
+      <div class="pie-legend-item">
+        <span class="legend-dot" style="background:${color}"></span>
+        <span class="pie-legend-text">
+          ${esc(item.label)}
+          <span class="pie-legend-value">${money(item.amount)} · ${percent}%</span>
+        </span>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="category-pie-card">
+      <div class="category-pie-title">${esc(title)} · ${money(total)}</div>
+      <div class="pie-layout">
+        <div class="pie-chart" role="img" aria-label="${esc(title)}: ${money(total)}"
+             style="background:conic-gradient(${slices.join(',')})"></div>
+        <div class="pie-legend">${legend}</div>
+      </div>
+    </div>`;
+}
+
+function renderCategoryCharts(reportOperations) {
+  const output = document.getElementById('categoryCharts');
+  if (!output) return;
+
+  const income = getCategoryTotals(reportOperations, 'income');
+  const expenses = getCategoryTotals(reportOperations, 'expense');
+
+  output.innerHTML = `
+    <div class="category-chart-grid">
+      ${renderPieChart('Доходы по категориям', income, 0)}
+      ${renderPieChart('Расходы по категориям', expenses, 4)}
+    </div>`;
+}
+
+function renderCategorySummary(reportOperations) {
+  const output = document.getElementById('summary');
+  if (!output) return;
+
+  const incomeNames = new Set(state.categories.income || []);
+  const expenseNames = new Set(state.categories.expense || []);
+  const kidsNames = new Set(state.categories.kids || []);
+
+  reportOperations.forEach(operation => {
+    if (!operation.category) return;
+    if (operation.type === 'income') incomeNames.add(operation.category);
+    else if (operation.categoryType === 'kids') kidsNames.add(operation.category);
+    else if (operation.categoryType === 'expense' || !operation.categoryType) {
+      expenseNames.add(operation.category);
+    }
+  });
+
+  const incomeRows = [...incomeNames].map(name => ({
+    label: name,
+    amount: reportOperations
+      .filter(operation => operation.type === 'income' && operation.category === name)
+      .reduce((sum, operation) => sum + (Number(operation.amount) || 0), 0)
+  }));
+
+  const expenseRows = [
+    ...[...expenseNames].map(name => ({
+      label: name,
+      amount: reportOperations
+        .filter(operation =>
+          operation.type !== 'income' &&
+          operation.categoryType !== 'kids' &&
+          operation.category === name
+        )
+        .reduce((sum, operation) => sum + (Number(operation.amount) || 0), 0)
+    })),
+    ...[...kidsNames].map(name => ({
+      label: `Детское: ${name}`,
+      amount: reportOperations
+        .filter(operation =>
+          operation.type !== 'income' &&
+          operation.categoryType === 'kids' &&
+          operation.category === name
+        )
+        .reduce((sum, operation) => sum + (Number(operation.amount) || 0), 0)
+    }))
+  ];
+
+  const incomeTotal = incomeRows.reduce((sum, row) => sum + row.amount, 0);
+  const expenseTotal = expenseRows.reduce((sum, row) => sum + row.amount, 0);
+
+  const makeGroup = (title, rows, total, kind) => `
+    <div class="summary-group ${kind}">
+      <div class="summary-group-heading">
+        <span>${title}</span>
+        <span>${money(total)}</span>
+      </div>
+      ${rows.length
+        ? rows.map(row => `
+            <div class="summary-category-row">
+              <span class="summary-category-name">${esc(row.label)}</span>
+              <span class="summary-category-value">${money(row.amount)}</span>
+            </div>`).join('')
+        : '<div class="summary-category-row"><span class="muted">Категорий пока нет.</span><span>—</span></div>'}
+    </div>`;
+
+  output.innerHTML =
+    makeGroup('Доходы', incomeRows, incomeTotal, 'income') +
+    makeGroup('Расходы', expenseRows, expenseTotal, 'expense');
 }
 
 function render() {
@@ -1874,22 +2263,10 @@ function render() {
   }).format(new Date(reportYear, reportMonth - 1, 1));
 
   document.getElementById('summaryTitle').textContent =
-    `Итоги по категориям за ${reportMonthName}`;
+    `Доходы и расходы по категориям за ${reportMonthName}`;
 
-  const categoryNames = [...new Set([
-    ...state.categories.income,
-    ...state.categories.expense,
-    ...state.categories.kids
-  ])];
-
-  document.getElementById('summary').innerHTML = categoryNames.length
-    ? categoryNames.map(name => {
-        const total = reportOperations
-          .filter(operation => operation.category === name)
-          .reduce((sum, operation) => sum + Number(operation.amount || 0), 0);
-        return `<div class="row"><span>${esc(name)}</span><b>${money(total)}</b></div>`;
-      }).join('')
-    : '<div class="muted">Категории пока не добавлены.</div>';
+  renderCategoryCharts(reportOperations);
+  renderCategorySummary(reportOperations);
 
   const categoryType = document.getElementById('categoryType').value;
   const categoryList = state.categories[categoryType] || [];
