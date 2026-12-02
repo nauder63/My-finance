@@ -1995,9 +1995,11 @@ async function resetData() {
 
 function toggleAuthPanel(forceOpen) {
   const panel = document.getElementById('authPanel');
+  const isHidden = getComputedStyle(panel).display === 'none';
+
   const shouldOpen = typeof forceOpen === 'boolean'
     ? forceOpen
-    : panel.style.display === 'none';
+    : isHidden;
 
   panel.style.display = shouldOpen ? 'block' : 'none';
 
