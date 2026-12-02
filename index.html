@@ -700,7 +700,14 @@
     object-fit: contain;
     display: block;
   }
-  </style>
+  
+  #syncNowButton {
+  display: none;
+}
+body.authenticated #syncNowButton {
+  display: inline-block;
+}
+</style>
 </head>
 
 <body>
@@ -736,6 +743,11 @@
           onclick="signOut()">
     Выйти
   </button>
+  <button
+  id="syncNowButton"
+  type="button"
+  onclick="forceSyncData()"
+>🔄 Синхронизировать</button>
 </div>
 
 <main>
@@ -1013,7 +1025,7 @@
 
 <script>
 'use strict';
-
+const LOCAL_UPDATED_KEY = STORAGE_KEY + '_updated_at';
 const STORAGE_KEY = 'finance_app_v1';
 const SUPABASE_URL = 'https://sdesxiejqpmrydddcnbg.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5d0NRwWYFme5clGRHqEjuA_X5HrZWgF';
@@ -1108,8 +1120,9 @@ function setAuthStatus(message, isError = false) {
   el.style.color = isError ? '#d70015' : '';
 }
 
-async function writeLocalState(text) {
+async function writeLocalState(text, updatedAt = new Date().toISOString()) {
   localStorage.setItem(STORAGE_KEY, text);
+  localStorage.setItem(LOCAL_UPDATED_KEY, updatedAt);
 
   if (window.financeStore && typeof window.financeStore.write === 'function') {
     await window.financeStore.write(text);
@@ -1118,9 +1131,10 @@ async function writeLocalState(text) {
 
 async function persistState(value) {
   const text = JSON.stringify(value);
+const updatedAt = new Date().toISOString();
 
-  try {
-    await writeLocalState(text);
+try {
+  await writeLocalState(text, updatedAt);
   } catch (error) {
     console.error('Не удалось сохранить данные на устройстве:', error);
     setSyncStatus('Ошибка локального сохранения', true);
@@ -1143,7 +1157,7 @@ async function persistState(value) {
       .upsert({
         user_id: userId,
         data: JSON.parse(text),
-        updated_at: new Date().toISOString()
+        updated_at: updatedAt
       }, { onConflict: 'user_id' });
 
     if (error) throw error;
@@ -2788,7 +2802,90 @@ async function signOut() {
   setSyncStatus('Сохранено на этом устройстве');
   setAuthStatus('Вы вышли из аккаунта. Данные на устройстве сохранены.');
 }
+async function forceSyncData() {
+  const button = document.getElementById('syncNowButton');
 
+  if (!currentUser || !cloudReady || !supabaseClient) {
+    alert('Для синхронизации войдите в аккаунт и дождитесь подключения к облаку.');
+    return;
+  }
+
+  if (button) button.disabled = true;
+  setSyncStatus('Сравниваем версии данных…');
+
+  try {
+    // Дождаться завершения уже начатой записи в облако
+    await saveQueue.catch(() => {});
+
+    const { data: row, error } = await supabaseClient
+      .from('finance_data')
+      .select('data, updated_at')
+      .eq('user_id', currentUser.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const localText = localStorage.getItem(STORAGE_KEY) || JSON.stringify(state);
+    const localUpdatedAt = localStorage.getItem(LOCAL_UPDATED_KEY);
+    const localTime = Date.parse(localUpdatedAt || '') || 0;
+
+    // Если записи в облаке ещё нет — отправляем туда локальные данные.
+    if (!row) {
+      const updatedAt = localUpdatedAt || new Date().toISOString();
+
+      const { error: saveError } = await supabaseClient
+        .from('finance_data')
+        .upsert({
+          user_id: currentUser.id,
+          data: normalizeState(JSON.parse(localText)),
+          updated_at: updatedAt
+        }, { onConflict: 'user_id' });
+
+      if (saveError) throw saveError;
+
+      localStorage.setItem(LOCAL_UPDATED_KEY, updatedAt);
+      setSyncStatus('Локальные данные загружены в облако');
+      return;
+    }
+
+    const cloudTime = Date.parse(row.updated_at || '') || 0;
+
+    // Локальная версия свежее — отправляем её в облако.
+    if (localTime > cloudTime) {
+      const localState = normalizeState(JSON.parse(localText));
+
+      const { error: saveError } = await supabaseClient
+        .from('finance_data')
+        .upsert({
+          user_id: currentUser.id,
+          data: localState,
+          updated_at: localUpdatedAt
+        }, { onConflict: 'user_id' });
+
+      if (saveError) throw saveError;
+
+      state = localState;
+      render();
+      setSyncStatus('Более свежие локальные данные загружены в облако');
+      return;
+    }
+
+    // Облачная версия новее или версии одинаковы — загружаем её на устройство.
+    state = normalizeState(row.data);
+    await writeLocalState(
+      JSON.stringify(state),
+      row.updated_at || new Date().toISOString()
+    );
+    render();
+    setSyncStatus('Более свежие облачные данные загружены на устройство');
+  } catch (error) {
+    console.error('Ошибка принудительной синхронизации:', error);
+    setSyncStatus('Не удалось синхронизировать данные', true);
+    alert('Не удалось синхронизировать данные. Проверьте подключение и попробуйте ещё раз.');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
 async function startApp() {
   state = normalizeState(await loadState());
   initializeApp();
