@@ -71,6 +71,50 @@
       background: var(--card);
     }
 
+    .calc-display {
+  min-height: 54px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f2f2f7;
+  font-size: 28px;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.calc-btn {
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2f2f7;
+  color: #1c1c1e;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.calc-btn.operator {
+  background: #e8f1ff;
+  color: #007aff;
+}
+
+.calc-btn.equals {
+  grid-row: span 2;
+  background: #007aff;
+  color: #fff;
+}
+
+.calc-btn.zero {
+  grid-column: span 2;
+}
+
     .title {
       margin-bottom: 9px;
       color: var(--muted);
@@ -572,6 +616,90 @@
       .modal { align-items: center; }
       .sheet { margin: auto; border-radius: 18px; }
     }
+  .calculator-toggle {
+  position: fixed;
+  z-index: 12;
+  right: 12px;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font-size: 23px;
+  box-shadow: 0 3px 12px #0003;
+}
+
+.calc-widget {
+  position: fixed;
+  z-index: 12;
+  right: 12px;
+  bottom: calc(138px + env(safe-area-inset-bottom));
+  display: flex;
+  width: min(250px, calc(100vw - 24px));
+  max-height: calc(100dvh - 110px);
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: 0 5px 24px #0003;
+}
+
+.calc-widget[hidden] {
+  display: none;
+}
+
+.calc-widget-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.calc-widget .calc-display {
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 24px;
+}
+
+.calc-widget .calc-grid {
+  gap: 5px;
+}
+
+.calc-widget .calc-btn {
+  min-height: 38px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.calc-widget .btn {
+  min-height: 40px;
+  margin-top: 0;
+  padding: 8px;
+  font-size: 13px;
+}
+
+@media (max-height: 600px) {
+  .calc-widget {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+  .bottom-nav {
+  position: fixed;
+  z-index: 20;
+}
+
+.calculator-toggle img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    display: block;
+  }
   </style>
 </head>
 
@@ -639,7 +767,7 @@
       <button id="incomeTabButton" class="active income" onclick="setOperationView('income')">Доходы</button>
       <button id="expenseTabButton" class="expense" onclick="setOperationView('expense')">Расходы</button>
     </div>
-
+    
     <div class="card">
       <div class="grid">
         <div>
@@ -745,6 +873,52 @@
     </div>
   </section>
 </main>
+<button
+  id="calculatorToggle"
+  class="calculator-toggle"
+  type="button"
+  aria-label="Открыть калькулятор"
+  aria-expanded="false"
+  onclick="toggleCalculator()"
+><img src="calc.png" alt=""></button>
+  
+<section id="floatingCalculator" class="calc-widget" aria-label="Калькулятор" hidden>
+  <div class="calc-widget-header">
+    <b>Калькулятор</b>
+    <button class="mini gray" type="button" onclick="toggleCalculator(false)">Закрыть</button>
+  </div>
+
+  <div id="calcDisplay" class="calc-display">0</div>
+
+  <div class="calc-grid">
+    <button class="calc-btn" onclick="calcClear()">C</button>
+    <button class="calc-btn" onclick="calcBackspace()">⌫</button>
+    <button class="calc-btn operator" onclick="calcOperator('/')">÷</button>
+    <button class="calc-btn operator" onclick="calcOperator('*')">×</button>
+
+    <button class="calc-btn" onclick="calcDigit('7')">7</button>
+    <button class="calc-btn" onclick="calcDigit('8')">8</button>
+    <button class="calc-btn" onclick="calcDigit('9')">9</button>
+    <button class="calc-btn operator" onclick="calcOperator('-')">−</button>
+
+    <button class="calc-btn" onclick="calcDigit('4')">4</button>
+    <button class="calc-btn" onclick="calcDigit('5')">5</button>
+    <button class="calc-btn" onclick="calcDigit('6')">6</button>
+    <button class="calc-btn operator" onclick="calcOperator('+')">+</button>
+
+    <button class="calc-btn" onclick="calcDigit('1')">1</button>
+    <button class="calc-btn" onclick="calcDigit('2')">2</button>
+    <button class="calc-btn" onclick="calcDigit('3')">3</button>
+    <button class="calc-btn equals" onclick="calcEquals()">=</button>
+
+    <button class="calc-btn zero" onclick="calcDigit('0')">0</button>
+    <button class="calc-btn" onclick="calcDecimal()">.</button>
+  </div>
+
+  <button class="btn green" type="button" onclick="calcUseAmount()">
+    Перенести в операцию
+  </button>
+</section>
 
 <nav class="bottom-nav">
   <button class="active" onclick="showTab('cal','Календарь',this)"><span class="nav-icon">📅</span><span class="nav-label">Календарь</span></button>
@@ -2642,6 +2816,137 @@ async function startApp() {
     console.warn('Облачная синхронизация недоступна:', error);
     setSyncStatus('Офлайн-режим · данные на устройстве');
   }
+}
+let calcDisplayValue = '0';
+let calcStoredValue = null;
+let calcPendingOperator = null;
+let calcStartNewNumber = true;
+
+function calcUpdateDisplay() {
+  document.getElementById('calcDisplay').textContent = calcDisplayValue;
+}
+
+function calcFormatNumber(value) {
+  if (!Number.isFinite(value)) return '0';
+
+  // Убираем лишние знаки после запятой и погрешность вычислений
+  return String(Number(value.toPrecision(10)));
+}
+
+function calcDigit(digit) {
+  if (calcStartNewNumber || calcDisplayValue === '0') {
+    calcDisplayValue = digit;
+    calcStartNewNumber = false;
+  } else if (calcDisplayValue.length < 16) {
+    calcDisplayValue += digit;
+  }
+
+  calcUpdateDisplay();
+}
+
+function calcDecimal() {
+  if (calcStartNewNumber) {
+    calcDisplayValue = '0.';
+    calcStartNewNumber = false;
+  } else if (!calcDisplayValue.includes('.')) {
+    calcDisplayValue += '.';
+  }
+
+  calcUpdateDisplay();
+}
+
+function calcCalculate(left, right, operator) {
+  switch (operator) {
+    case '+': return left + right;
+    case '-': return left - right;
+    case '*': return left * right;
+    case '/':
+      if (right === 0) {
+        alert('На ноль делить нельзя.');
+        return left;
+      }
+      return left / right;
+    default: return right;
+  }
+}
+
+function calcOperator(operator) {
+  const currentValue = Number(calcDisplayValue);
+
+  if (calcPendingOperator && !calcStartNewNumber) {
+    const result = calcCalculate(
+      calcStoredValue,
+      currentValue,
+      calcPendingOperator
+    );
+    calcDisplayValue = calcFormatNumber(result);
+  }
+
+  calcStoredValue = Number(calcDisplayValue);
+  calcPendingOperator = operator;
+  calcStartNewNumber = true;
+  calcUpdateDisplay();
+}
+
+function calcEquals() {
+  if (!calcPendingOperator || calcStoredValue === null) return;
+
+  const result = calcCalculate(
+    calcStoredValue,
+    Number(calcDisplayValue),
+    calcPendingOperator
+  );
+
+  calcDisplayValue = calcFormatNumber(result);
+  calcStoredValue = null;
+  calcPendingOperator = null;
+  calcStartNewNumber = true;
+  calcUpdateDisplay();
+}
+
+function calcClear() {
+  calcDisplayValue = '0';
+  calcStoredValue = null;
+  calcPendingOperator = null;
+  calcStartNewNumber = true;
+  calcUpdateDisplay();
+}
+
+function calcBackspace() {
+  if (calcStartNewNumber) return;
+
+  calcDisplayValue = calcDisplayValue.length > 1
+    ? calcDisplayValue.slice(0, -1)
+    : '0';
+
+  if (calcDisplayValue === '-') calcDisplayValue = '0';
+
+  calcUpdateDisplay();
+}
+
+function calcUseAmount() {
+  const amount = Number(calcDisplayValue);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    alert('Сначала рассчитайте сумму больше нуля.');
+    return;
+  }
+
+  toggleCalculator(false);
+  openOperation(operationView);
+  document.getElementById('opAmount').value = String(amount);
+}
+
+function toggleCalculator(forceOpen) {
+  const panel = document.getElementById('floatingCalculator');
+  const button = document.getElementById('calculatorToggle');
+  const shouldOpen =
+    typeof forceOpen === 'boolean' ? forceOpen : panel.hidden;
+
+  panel.hidden = !shouldOpen;
+  button.setAttribute('aria-expanded', String(shouldOpen));
+
+  if (shouldOpen) calcUpdateDisplay();
 }
 
 startApp();
