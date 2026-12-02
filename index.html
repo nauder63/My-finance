@@ -356,7 +356,6 @@
       background: var(--red);
     }
 
-    /* До входа показываем форму авторизации, а не данные приложения. */
     body:not(.authenticated) main,
     body:not(.authenticated) .bottom-nav,
     body:not(.authenticated) #accountBar {
@@ -403,6 +402,7 @@
 
 <div id="accountBar" style="display:none;max-width:680px;margin:8px auto;padding:0 12px">
   <span id="accountEmail" class="muted"></span>
+  <span id="syncStatus" class="muted" role="status" style="margin-left:8px"></span>
   <button class="mini gray" style="float:right" onclick="signOut()">Выйти</button>
 </div>
 
@@ -661,6 +661,9 @@ let pendingReceiptKey = null;
 let avalanchePlan = null;
 let currentUser = null;
 let cloudReady = false;
+let realtimeChannel = null;
+let pendingWrites = 0;
+let locallyWrittenSnapshots = new Set();
 
 function emptyState() {
   return {
@@ -705,14 +708,24 @@ async function loadState() {
   }
 }
 
+function setSyncStatus(message, isError = false) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  el.textContent = message;
+  el.style.color = isError ? '#d70015' : '';
+}
+
 async function persistState(value) {
   if (!currentUser || !cloudReady) {
     throw new Error('Вход в облачный аккаунт ещё не завершён.');
   }
 
   const text = JSON.stringify(value);
+  locallyWrittenSnapshots.add(text);
+  pendingWrites++;
+  setSyncStatus('Сохраняем…');
 
-  saveQueue = saveQueue.catch(() => {}).then(async () => {
+  const thisWrite = saveQueue.catch(() => {}).then(async () => {
     const { error } = await supabaseClient
       .from('finance_data')
       .upsert({
@@ -724,13 +737,77 @@ async function persistState(value) {
     if (error) throw error;
   });
 
-  return saveQueue;
+  saveQueue = thisWrite;
+
+  try {
+    await thisWrite;
+    setSyncStatus(pendingWrites > 1 ? 'Сохраняем…' : 'Синхронизировано');
+  } catch (error) {
+    locallyWrittenSnapshots.delete(text);
+    setSyncStatus('Ошибка сохранения', true);
+    throw error;
+  } finally {
+    pendingWrites = Math.max(0, pendingWrites - 1);
+    if (pendingWrites === 0 && cloudReady && document.getElementById('syncStatus').textContent === 'Сохраняем…') {
+      setSyncStatus('Синхронизировано');
+    }
+  }
+
+  // Событие Realtime иногда приходит чуть позже ответа на запись.
+  setTimeout(() => locallyWrittenSnapshots.delete(text), 30000);
 }
 
-function localDate() {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-    .toISOString().slice(0, 10);
+function startRealtimeSubscription(userId) {
+  if (realtimeChannel) {
+    supabaseClient.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
+
+  realtimeChannel = supabaseClient
+    .channel('finance-data-' + userId)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'finance_data',
+        filter: 'user_id=eq.' + userId
+      },
+      payload => {
+        if (!cloudReady || !payload.new || !payload.new.data) return;
+
+        const incoming = normalizeState(payload.new.data);
+        const incomingText = JSON.stringify(incoming);
+
+        // Не обрабатываем эхо-запись этого же устройства.
+        if (locallyWrittenSnapshots.has(incomingText)) return;
+
+        // Не затираем локальное изменение, пока оно отправляется.
+        if (pendingWrites > 0) {
+          setSyncStatus('Изменения на другом устройстве; проверьте сохранение', true);
+          return;
+        }
+
+        if (incomingText !== JSON.stringify(state)) {
+          state = incoming;
+          render();
+          setSyncStatus('Обновлено с другого устройства');
+          setTimeout(() => {
+            if (cloudReady && document.getElementById('syncStatus').textContent === 'Обновлено с другого устройства') {
+              setSyncStatus('Синхронизировано');
+            }
+          }, 3000);
+        }
+      }
+    )
+    .subscribe((status, error) => {
+      if (status === 'SUBSCRIBED') {
+        setSyncStatus('Синхронизировано');
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        console.warn('Realtime connection status:', status, error || '');
+        setSyncStatus('Нет связи Realtime', true);
+      }
+    });
 }
 
 function saveState() {
@@ -740,6 +817,12 @@ function saveState() {
     console.error('Не удалось сохранить данные:', error);
     alert('Не удалось сохранить данные в Supabase. Проверьте соединение и настройки доступа.');
   });
+}
+
+function localDate() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 10);
 }
 
 function esc(value) {
@@ -1962,9 +2045,9 @@ async function openForUser(user) {
     cloudReady = true;
     document.body.classList.add('authenticated');
     document.getElementById('accountEmail').textContent = user.email || '';
-    document.getElementById('accountBar').style.display = 'block';
 
     initializeApp();
+    startRealtimeSubscription(user.id);
     setAuthStatus('');
   } catch (error) {
     cloudReady = false;
@@ -2036,6 +2119,11 @@ async function signUp() {
 }
 
 async function signOut() {
+  if (realtimeChannel) {
+    await supabaseClient.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
+
   const { error } = await supabaseClient.auth.signOut();
 
   if (error) {
