@@ -1961,19 +1961,21 @@ async function scanReceipt() {
   let codeHandled = false;
 
   try {
-    scanner = new Html5Qrcode('qrBox');
+    scanner = new Html5Qrcode('qrBox', {
+  useBarCodeDetectorIfSupported: false
+});
 
     await scanner.start(
-      { facingMode: 'environment' },
-      {
-        fps: 10,
-        qrbox: (width, height) => {
-          const side = Math.max(140, Math.floor(Math.min(width, height) * 0.72));
-          return { width: side, height: side };
-        },
-        aspectRatio: 1
-      },
-      async decodedText => {
+  {
+    facingMode: { ideal: 'environment' },
+    width: { ideal: 1920 },
+    height: { ideal: 1080 }
+  },
+  {
+    fps: 8
+  },
+  async decodedText => {
+    
         if (codeHandled) return;
         codeHandled = true;
         await stopQrScanner();
