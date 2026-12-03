@@ -1333,6 +1333,11 @@ button:focus-visible {
         <select id="opRecipient"></select>
       </div>
     </div>
+    <div id="creditTotalPaymentField" style="display:none">
+      <label for="opPayment">Сумма платежа по графику, ₽</label>
+      <input type="number" id="opPayment" min="0" step="0.01">
+    </div>
+
 
     <div id="creditFields" style="display:none">
       <label for="opCredit">Кредит</label>
@@ -1988,9 +1993,54 @@ function deleteCategory(type, index) {
   saveState();
 }
 
+function updateCreditInterest(refreshScheduledPayment = false) {
+  if (document.getElementById('opType').value !== 'credit') return;
+
+  const paymentInput = document.getElementById('opPayment');
+  const principalInput = document.getElementById('opPrincipal');
+  const interestInput = document.getElementById('opInterest');
+
+  if (refreshScheduledPayment || !paymentInput.value) {
+    const creditId = document.getElementById('opCredit').value;
+    const operationDate = document.getElementById('opDate').value;
+    const credit = state.credits.find(item => item.id === creditId);
+
+    if (credit) {
+      const schedule = Array.isArray(credit.schedule) ? credit.schedule : [];
+      const scheduledRow =
+        schedule.find(row => row.date === operationDate) ||
+        schedule.find(row =>
+          String(row.date || '').slice(0, 7) === operationDate.slice(0, 7)
+        );
+
+      const payment = Number(scheduledRow?.payment ?? credit.regularPayment);
+      if (Number.isFinite(payment)) paymentInput.value = payment.toFixed(2);
+    }
+  }
+
+  if (!paymentInput.value || !principalInput.value) {
+    interestInput.value = '';
+    return;
+  }
+
+  const payment = Number(paymentInput.value);
+  const principal = Number(principalInput.value);
+
+  if (!Number.isFinite(payment) || !Number.isFinite(principal)) {
+    interestInput.value = '';
+    return;
+  }
+
+  const interest = Math.max(0, Math.round((payment - principal) * 100) / 100);
+  interestInput.value = interest.toFixed(2);
+}
+
+
 function updateOperationForm() {
   const type = document.getElementById('opType').value;
   const isCredit = type === 'credit' || type === 'extra';
+  document.getElementById('creditTotalPaymentField').style.display =
+  type === 'credit' ? 'block' : 'none';
 
   document.getElementById('categoryFields').style.display = isCredit ? 'none' : 'block';
   document.getElementById('creditFields').style.display = isCredit ? 'block' : 'none';
@@ -2024,9 +2074,12 @@ function updateOperationForm() {
     recipient.value = oldRecipient;
   }
 
-  document.getElementById('opCredit').innerHTML = state.credits
+    document.getElementById('opCredit').innerHTML = state.credits
     .map(credit => `<option value="${esc(credit.id)}">${esc(credit.name)}</option>`).join('');
+
+  updateCreditInterest();
 }
+
 
 function openOperation(type = 'expense', id = null) {
   editingOperationId = id;
@@ -2034,15 +2087,44 @@ function openOperation(type = 'expense', id = null) {
 
   const operation = id ? state.operations.find(item => item.id === id) : null;
   const initialType = operation?.type || type;
+  document.getElementById('opType').value = initialType;
 
   document.getElementById('opTitle').textContent =
     operation ? 'Изменить операцию' : (initialType === 'income' ? 'Новый доход' : 'Новый расход');
 
-  document.getElementById('opType').value = initialType;
+  document.getElementById('opType').addEventListener('change', () => {
+  updateOperationForm();
+  updateCreditInterest(true);
+});
+
+document.getElementById('opCredit').addEventListener('change', () => {
+  updateCreditInterest(true);
+});
+
+document.getElementById('opDate').addEventListener('change', () => {
+  updateCreditInterest(true);
+});
+
+document.getElementById('opPrincipal').addEventListener('input', () => {
+  updateCreditInterest();
+});
+
+document.getElementById('opPayment').addEventListener('input', () => {
+  updateCreditInterest();
+});
+
+
+document.getElementById('opCredit').addEventListener('change', updateCreditInterest);
+document.getElementById('opPrincipal').addEventListener('input', updateCreditInterest);
+document.getElementById('opDate').addEventListener('change', updateCreditInterest);
   document.getElementById('opDate').value = operation?.date || localDate();
   document.getElementById('opAmount').value = operation?.amount || '';
   document.getElementById('opPrincipal').value = operation?.principal || '';
   document.getElementById('opInterest').value = operation?.interest || '';
+  document.getElementById('opPayment').value =
+  operation?.type === 'credit'
+    ? (Number(operation.amount) || 0).toFixed(2)
+    : '';
   document.getElementById('opNote').value = operation?.note || '';
   setQrStatus('');
 
@@ -2079,8 +2161,23 @@ function saveOperation() {
   if (type === 'credit' || type === 'extra') {
     operation.creditId = document.getElementById('opCredit').value;
     operation.principal = Number(document.getElementById('opPrincipal').value) || 0;
-    operation.interest = Number(document.getElementById('opInterest').value) || 0;
-    operation.amount = operation.principal + operation.interest;
+
+if (type === 'credit') {
+  const payment = Number(document.getElementById('opPayment').value) || 0;
+
+  if (payment <= 0) return alert('Введите сумму платежа по графику.');
+  if (operation.principal > payment) {
+    return alert('Основной долг не может быть больше суммы платежа.');
+  }
+
+  operation.interest =
+    Math.round((payment - operation.principal) * 100) / 100;
+} else {
+  operation.interest =
+    Number(document.getElementById('opInterest').value) || 0;
+}
+
+operation.amount = operation.principal + operation.interest;
 
     if (!operation.creditId) return alert('Сначала добавьте кредит.');
     if (operation.amount <= 0) return alert('Введите сумму платежа.');
